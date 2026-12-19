@@ -5,7 +5,9 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:5000/api";
 
 function FundingSuccessContent() {
   const router = useRouter();
@@ -18,6 +20,8 @@ function FundingSuccessContent() {
   const [funding, setFunding] = useState(null);
 
   useEffect(() => {
+    let cancelled = false;
+
     const verifyPayment = async () => {
       try {
         const token = localStorage.getItem("bloodbondhu-token");
@@ -54,12 +58,16 @@ function FundingSuccessContent() {
           );
         }
 
+        if (cancelled) return;
+
         setFunding(data.funding || null);
         setStatus("success");
         setMessage(
           data.message || "Your funding payment was successful."
         );
       } catch (error) {
+        if (cancelled) return;
+
         setStatus("error");
         setMessage(
           error.message || "Unable to verify payment."
@@ -68,6 +76,10 @@ function FundingSuccessContent() {
     };
 
     verifyPayment();
+
+    return () => {
+      cancelled = true;
+    };
   }, [router, searchParams]);
 
   const formatAmount = (amount) => {
@@ -157,9 +169,7 @@ export default function FundingSuccessPage() {
           <div style={styles.card}>
             <div style={styles.loader}></div>
             <h1 style={styles.heading}>Loading Payment Details</h1>
-            <p style={styles.description}>
-              Please wait...
-            </p>
+            <p style={styles.description}>Please wait...</p>
           </div>
         </div>
       }
