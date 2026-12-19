@@ -7,7 +7,9 @@ import { useRouter } from "next/navigation";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:5000/api";
 
 export default function FundingPage() {
   const router = useRouter();
@@ -62,6 +64,7 @@ export default function FundingPage() {
         headers: {
           Authorization: `Bearer ${token}`,
         },
+        cache: "no-store",
       });
 
       const data = await response.json();
@@ -118,6 +121,7 @@ export default function FundingPage() {
           body: JSON.stringify({
             amount: numericAmount,
           }),
+          cache: "no-store",
         }
       );
 
@@ -131,6 +135,7 @@ export default function FundingPage() {
         throw new Error("Payment checkout URL was not received.");
       }
 
+      // Redirect to Stripe Checkout
       window.location.assign(data.url);
     } catch (err) {
       setError(err.message || "Payment could not be started.");
