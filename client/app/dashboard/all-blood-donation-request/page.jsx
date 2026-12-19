@@ -244,6 +244,7 @@ export default function AllDonationRequests() {
 
   const formatDate = (date) => {
     if (!date) return "N/A";
+
     return new Date(date).toLocaleDateString("en-GB", {
       day: "2-digit",
       month: "short",
@@ -298,7 +299,9 @@ export default function AllDonationRequests() {
         <p>Loading donation requests...</p>
         <style jsx>{`
           @keyframes spin {
-            to { transform: rotate(360deg); }
+            to {
+              transform: rotate(360deg);
+            }
           }
         `}</style>
       </div>
@@ -318,6 +321,7 @@ export default function AllDonationRequests() {
                 alt="Profile"
                 style={styles.avatar}
               />
+
               <div style={{ minWidth: 0 }}>
                 <h3 style={styles.profileName}>
                   {user?.name || "Dashboard User"}
@@ -374,7 +378,7 @@ export default function AllDonationRequests() {
               </span>
             </div>
 
-            <div style={styles.statsGrid}>
+            <div className="stats-grid" style={styles.statsGrid}>
               {[
                 ["Total Requests", counts.total, "#c92345"],
                 ["Pending", counts.pending, "#d69b24"],
@@ -406,7 +410,7 @@ export default function AllDonationRequests() {
                 </Link>
               </div>
 
-              <div style={styles.filterRow}>
+              <div className="filter-row" style={styles.filterRow}>
                 <input
                   type="text"
                   placeholder="Search recipient, requester, location..."
@@ -431,20 +435,8 @@ export default function AllDonationRequests() {
 
               {error && <div style={styles.errorBox}>{error}</div>}
 
-              <div style={styles.tableWrapper}>
+              <div className="table-wrapper">
                 <table style={styles.table}>
-                  <colgroup>
-                    <col style={{ width: "10%" }} />
-                    <col style={{ width: "13%" }} />
-                    <col style={{ width: "7%" }} />
-                    <col style={{ width: "11%" }} />
-                    <col style={{ width: "12%" }} />
-                    <col style={{ width: "10%" }} />
-                    <col style={{ width: "10%" }} />
-                    <col style={{ width: "17%" }} />
-                    <col style={{ width: "10%" }} />
-                  </colgroup>
-
                   <thead>
                     <tr>
                       {[
@@ -473,38 +465,40 @@ export default function AllDonationRequests() {
 
                       return (
                         <tr key={request._id}>
-                          <td style={styles.td}>
+                          <td style={styles.td} data-label="Recipient">
                             <strong>{request.recipientName}</strong>
                           </td>
 
-                          <td style={styles.td}>
+                          <td style={styles.td} data-label="Requester">
                             <strong>{request.requesterName}</strong>
                             <small style={styles.smallText}>
                               {request.requesterEmail}
                             </small>
                           </td>
 
-                          <td style={styles.td}>
+                          <td style={styles.td} data-label="Blood Group">
                             <span style={styles.bloodBadge}>
                               {request.bloodGroup}
                             </span>
                           </td>
 
-                          <td style={styles.td}>
+                          <td style={styles.td} data-label="Location">
                             {request.recipientUpazila},{" "}
                             {request.recipientDistrict}
                           </td>
 
-                          <td style={styles.td}>{request.hospitalName}</td>
+                          <td style={styles.td} data-label="Hospital">
+                            {request.hospitalName}
+                          </td>
 
-                          <td style={styles.td}>
+                          <td style={styles.td} data-label="Date & Time">
                             <strong>{formatDate(request.donationDate)}</strong>
                             <small style={styles.smallText}>
                               {request.donationTime}
                             </small>
                           </td>
 
-                          <td style={styles.td}>
+                          <td style={styles.td} data-label="Status">
                             <span
                               style={{
                                 ...styles.statusBadge,
@@ -515,7 +509,7 @@ export default function AllDonationRequests() {
                             </span>
                           </td>
 
-                          <td style={styles.td}>
+                          <td style={styles.td} data-label="Update Status">
                             <div style={styles.statusActions}>
                               <select
                                 value={selectedStatus}
@@ -538,7 +532,9 @@ export default function AllDonationRequests() {
                               <button
                                 type="button"
                                 onClick={() => updateStatus(request)}
-                                disabled={!isChanged || updatingId === request._id}
+                                disabled={
+                                  !isChanged || updatingId === request._id
+                                }
                                 style={{
                                   ...styles.updateButton,
                                   opacity:
@@ -558,7 +554,7 @@ export default function AllDonationRequests() {
                             </div>
                           </td>
 
-                          <td style={styles.td}>
+                          <td style={styles.td} data-label="Action">
                             <div style={styles.actionButtons}>
                               <Link
                                 href={`/dashboard/all-blood-donation-request/${request._id}`}
@@ -717,7 +713,9 @@ export default function AllDonationRequests() {
 
       <style jsx>{`
         @keyframes spin {
-          to { transform: rotate(360deg); }
+          to {
+            transform: rotate(360deg);
+          }
         }
 
         .dashboard-layout {
@@ -727,18 +725,146 @@ export default function AllDonationRequests() {
           grid-template-columns: 245px minmax(0, 1fr);
           gap: 20px;
           align-items: start;
+          width: 100%;
         }
 
-        @media (max-width: 1050px) {
+        .table-wrapper {
+          width: 100%;
+          min-width: 0;
+          overflow: visible;
+        }
+
+        .stats-grid {
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+        }
+
+        @media (max-width: 1150px) {
           .dashboard-layout {
             grid-template-columns: 210px minmax(0, 1fr);
             gap: 12px;
+          }
+
+          .stats-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+          }
+
+          .table-wrapper {
+            overflow: visible;
           }
         }
 
         @media (max-width: 760px) {
           .dashboard-layout {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
+          }
+
+          .stats-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+
+          .table-wrapper {
+            overflow: visible;
+          }
+
+          .table-wrapper table {
+            display: block;
+            width: 100%;
+            min-width: 0;
+          }
+
+          .table-wrapper thead {
+            display: none;
+          }
+
+          .table-wrapper tbody {
+            display: grid;
+            gap: 14px;
+            width: 100%;
+          }
+
+          .table-wrapper tbody tr {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            width: 100%;
+            min-width: 0;
+            background: #fff;
+            border: 1px solid #eceef2;
+            border-radius: 11px;
+            padding: 9px 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.035);
+          }
+
+          .table-wrapper tbody td {
+            display: grid;
+            grid-template-columns: minmax(95px, 34%) minmax(0, 1fr);
+            align-items: center;
+            gap: 9px;
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            padding: 10px 2px;
+            text-align: right;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 11px;
+          }
+
+          .table-wrapper tbody td::before {
+            content: attr(data-label);
+            color: #858b96;
+            font-size: 10px;
+            font-weight: 700;
+            text-align: left;
+          }
+
+          .table-wrapper tbody td:last-child {
+            border-bottom: none;
+          }
+
+          .table-wrapper tbody td strong,
+          .table-wrapper tbody td small {
+            overflow-wrap: anywhere;
+          }
+
+          .table-wrapper tbody td small {
+            text-align: right;
+          }
+
+          .table-wrapper tbody td .statusActions,
+          .table-wrapper tbody td .actionButtons {
+            width: 100%;
+            min-width: 0;
+          }
+
+          .table-wrapper tbody td[colspan] {
+            display: block;
+            text-align: center;
+          }
+
+          .table-wrapper tbody td[colspan]::before {
+            display: none;
+          }
+
+          .filter-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+          }
+
+          .filter-row input,
+          .filter-row select {
+            width: 100%;
+            box-sizing: border-box;
+          }
+        }
+
+        @media (max-width: 380px) {
+          .table-wrapper tbody td {
+            grid-template-columns: minmax(82px, 32%) minmax(0, 1fr);
+            gap: 6px;
+            font-size: 10px;
+          }
+
+          .table-wrapper tbody td::before {
+            font-size: 9px;
           }
         }
       `}</style>
@@ -752,6 +878,8 @@ const styles = {
     minHeight: "85vh",
     padding: "25px 2%",
     color: "#252a34",
+    width: "100%",
+    boxSizing: "border-box",
   },
   sidebar: {
     background: "#fff",
@@ -834,7 +962,10 @@ const styles = {
     fontSize: "11px",
     textAlign: "center",
   },
-  content: { minWidth: 0 },
+  content: {
+    minWidth: 0,
+    width: "100%",
+  },
   breadcrumb: {
     display: "flex",
     justifyContent: "space-between",
@@ -848,7 +979,11 @@ const styles = {
     color: "#999",
     margin: "0 0 7px",
   },
-  heading: { fontSize: "25px", fontWeight: "800", margin: 0 },
+  heading: {
+    fontSize: "25px",
+    fontWeight: "800",
+    margin: 0,
+  },
   subtitle: {
     fontSize: "12px",
     color: "#858b96",
@@ -864,7 +999,7 @@ const styles = {
   },
   statsGrid: {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))",
+    gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
     gap: "10px",
     marginBottom: "20px",
   },
@@ -873,6 +1008,7 @@ const styles = {
     borderRadius: "10px",
     padding: "14px",
     boxShadow: "0 3px 15px rgba(0,0,0,0.035)",
+    minWidth: 0,
   },
   statIndicator: {
     height: "3px",
@@ -880,14 +1016,24 @@ const styles = {
     borderRadius: "5px",
     marginBottom: "10px",
   },
-  statLabel: { color: "#858b96", fontSize: "11px", margin: 0 },
-  statValue: { fontSize: "22px", fontWeight: "800", margin: "6px 0 0" },
+  statLabel: {
+    color: "#858b96",
+    fontSize: "11px",
+    margin: 0,
+  },
+  statValue: {
+    fontSize: "22px",
+    fontWeight: "800",
+    margin: "6px 0 0",
+  },
   tableCard: {
     background: "#fff",
     borderRadius: "12px",
     padding: "18px 14px",
     boxShadow: "0 3px 18px rgba(0,0,0,0.04)",
     minWidth: 0,
+    width: "100%",
+    boxSizing: "border-box",
   },
   tableHeader: {
     display: "flex",
@@ -897,8 +1043,16 @@ const styles = {
     flexWrap: "wrap",
     marginBottom: "16px",
   },
-  sectionTitle: { fontSize: "17px", fontWeight: "800", margin: 0 },
-  sectionSubtitle: { color: "#999", fontSize: "11px", margin: "5px 0 0" },
+  sectionTitle: {
+    fontSize: "17px",
+    fontWeight: "800",
+    margin: 0,
+  },
+  sectionSubtitle: {
+    color: "#999",
+    fontSize: "11px",
+    margin: "5px 0 0",
+  },
   backButton: {
     textDecoration: "none",
     color: "#c92345",
@@ -913,6 +1067,7 @@ const styles = {
     gap: "10px",
     flexWrap: "wrap",
     marginBottom: "15px",
+    width: "100%",
   },
   searchInput: {
     flex: "1 1 200px",
@@ -931,10 +1086,9 @@ const styles = {
     color: "#555",
     fontSize: "11px",
   },
-  tableWrapper: { width: "100%", overflowX: "auto" },
   table: {
     width: "100%",
-    minWidth: "1050px",
+    minWidth: 0,
     tableLayout: "fixed",
     borderCollapse: "collapse",
     textAlign: "left",
@@ -957,6 +1111,7 @@ const styles = {
     verticalAlign: "middle",
     overflowWrap: "anywhere",
     wordBreak: "break-word",
+    minWidth: 0,
   },
   smallText: {
     display: "block",
@@ -966,6 +1121,7 @@ const styles = {
     overflowWrap: "anywhere",
   },
   bloodBadge: {
+    display: "inline-block",
     background: "#fff0f3",
     color: "#c92345",
     padding: "5px 6px",
@@ -987,10 +1143,13 @@ const styles = {
     display: "flex",
     flexDirection: "column",
     gap: "6px",
-    minWidth: "95px",
+    minWidth: 0,
+    width: "100%",
   },
   statusSelect: {
     width: "100%",
+    minWidth: 0,
+    boxSizing: "border-box",
     padding: "7px 5px",
     border: "1px solid #e5e7eb",
     borderRadius: "6px",
@@ -1014,7 +1173,8 @@ const styles = {
     flexDirection: "column",
     alignItems: "stretch",
     gap: "6px",
-    minWidth: "55px",
+    minWidth: 0,
+    width: "100%",
   },
   viewButton: {
     display: "inline-block",
@@ -1062,7 +1222,10 @@ const styles = {
     gap: "12px",
     paddingTop: "17px",
   },
-  paginationInfo: { fontSize: "10px", color: "#888" },
+  paginationInfo: {
+    fontSize: "10px",
+    color: "#888",
+  },
   paginationControls: {
     display: "flex",
     alignItems: "center",
@@ -1085,7 +1248,11 @@ const styles = {
     fontSize: "10px",
     cursor: "pointer",
   },
-  pageNumber: { fontSize: "10px", fontWeight: "700", color: "#c92345" },
+  pageNumber: {
+    fontSize: "10px",
+    fontWeight: "700",
+    color: "#c92345",
+  },
   errorBox: {
     background: "#fff0f0",
     color: "#c92345",
