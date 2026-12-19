@@ -16,11 +16,9 @@ export default function FundingPage() {
   const [user, setUser] = useState(null);
   const [fundings, setFundings] = useState([]);
   const [totalFunding, setTotalFunding] = useState(0);
-
   const [loading, setLoading] = useState(true);
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
-
   const [amount, setAmount] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -144,20 +142,47 @@ export default function FundingPage() {
 
   if (!user || loading) {
     return (
-      <div style={styles.loadingPage}>
-        <div style={styles.loader}></div>
+      <div className="funding-loading">
+        <div className="funding-loader"></div>
         <p>Loading funding information...</p>
+
+        <style jsx>{`
+          .funding-loading {
+            min-height: 70vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            color: #596273;
+          }
+
+          .funding-loader {
+            width: 36px;
+            height: 36px;
+            border: 4px solid #f3d5dc;
+            border-top: 4px solid #c92345;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+          }
+
+          @keyframes spin {
+            to {
+              transform: rotate(360deg);
+            }
+          }
+        `}</style>
       </div>
     );
   }
 
   return (
-    <div style={styles.page}>
+    <div className="funding-page">
       <Navbar />
 
-      <div style={styles.container}>
-        <aside style={styles.sidebar}>
-          <div style={styles.sidebarTitle}>
+      <div className="funding-container">
+        <aside className="funding-sidebar">
+          <div className="sidebar-title">
             {user.role === "admin"
               ? "ADMIN PANEL"
               : user.role === "volunteer"
@@ -165,20 +190,20 @@ export default function FundingPage() {
               : "DONOR PANEL"}
           </div>
 
-          <Link href="/dashboard" style={styles.sideLink}>
+          <Link href="/dashboard" className="side-link">
             Overview
           </Link>
 
           <Link
             href="/dashboard/funding"
-            style={{ ...styles.sideLink, ...styles.activeLink }}
+            className="side-link active-link"
           >
             Funding
           </Link>
 
           <Link
             href="/dashboard/all-blood-donation-request"
-            style={styles.sideLink}
+            className="side-link"
           >
             {user.role === "admin" || user.role === "volunteer"
               ? "All Donation Requests"
@@ -186,22 +211,22 @@ export default function FundingPage() {
           </Link>
 
           {user.role === "admin" && (
-            <Link href="/dashboard/all-users" style={styles.sideLink}>
+            <Link href="/dashboard/all-users" className="side-link">
               All Users
             </Link>
           )}
 
-          <Link href="/dashboard/profile" style={styles.sideLink}>
+          <Link href="/dashboard/profile" className="side-link">
             My Profile
           </Link>
         </aside>
 
-        <main style={styles.main}>
-          <div style={styles.header}>
+        <main className="funding-main">
+          <div className="funding-header">
             <div>
-              <p style={styles.breadcrumb}>Dashboard / Funding</p>
-              <h1 style={styles.heading}>Funding</h1>
-              <p style={styles.subtitle}>
+              <p className="breadcrumb">Dashboard / Funding</p>
+              <h1 className="page-heading">Funding</h1>
+              <p className="page-subtitle">
                 Support BloodBondhu and help us save more lives.
               </p>
             </div>
@@ -212,133 +237,126 @@ export default function FundingPage() {
                 setError("");
                 setMessage("");
               }}
-              style={styles.primaryButton}
+              className="primary-button"
             >
               + Give Fund
             </button>
           </div>
 
-          {error && (
-            <div style={styles.errorMessage}>
+          {error && !showModal && (
+            <div className="error-message">
               {error}
-              <button
-                onClick={() => setError("")}
-                style={styles.closeMessage}
-              >
-                ×
-              </button>
+              <button onClick={() => setError("")}>×</button>
             </div>
           )}
 
           {message && (
-            <div style={styles.successMessage}>
+            <div className="success-message">
               {message}
-              <button
-                onClick={() => setMessage("")}
-                style={styles.closeMessage}
-              >
-                ×
-              </button>
+              <button onClick={() => setMessage("")}>×</button>
             </div>
           )}
 
-          <section style={styles.totalCard}>
-            <div style={styles.totalIcon}>৳</div>
+          <section className="total-card">
+            <div className="total-icon">৳</div>
 
-            <div>
-              <p style={styles.totalLabel}>TOTAL FUNDS RECEIVED</p>
-              <h2 style={styles.totalAmount}>
+            <div className="total-content">
+              <p className="total-label">TOTAL FUNDS RECEIVED</p>
+
+              <h2 className="total-amount">
                 {formatAmount(totalFunding)}
               </h2>
-              <p style={styles.totalDescription}>
+
+              <p className="total-description">
                 Total successful contributions from all users.
               </p>
             </div>
           </section>
 
-          <section style={styles.tableCard}>
-            <div style={styles.tableHeader}>
+          <section className="table-card">
+            <div className="table-header">
               <div>
-                <h2 style={styles.sectionTitle}>Funding History</h2>
-                <p style={styles.tableSubtitle}>
+                <h2 className="section-title">Funding History</h2>
+                <p className="table-subtitle">
                   All successful funding transactions.
                 </p>
               </div>
 
-              <span style={styles.countBadge}>
+              <span className="count-badge">
                 {fundings.length} Contributions
               </span>
             </div>
 
             {fundings.length === 0 ? (
-              <div style={styles.emptyState}>
-                <div style={styles.emptyIcon}>৳</div>
+              <div className="empty-state">
+                <div className="empty-icon">৳</div>
                 <h3>No Funding Yet</h3>
                 <p>
                   Be the first person to support BloodBondhu.
                 </p>
+
                 <button
                   onClick={() => setShowModal(true)}
-                  style={styles.primaryButton}
+                  className="primary-button"
                 >
                   Give First Fund
                 </button>
               </div>
             ) : (
-              <div style={styles.tableWrapper}>
-                <table style={styles.table}>
+              <div className="table-wrapper">
+                <table className="funding-table">
                   <thead>
                     <tr>
-                      <th style={styles.th}>#</th>
-                      <th style={styles.th}>User</th>
-                      <th style={styles.th}>Email</th>
-                      <th style={styles.th}>Fund Amount</th>
-                      <th style={styles.th}>Funding Date</th>
-                      <th style={styles.th}>Status</th>
+                      <th>#</th>
+                      <th>User</th>
+                      <th>Email</th>
+                      <th>Fund Amount</th>
+                      <th>Funding Date</th>
+                      <th>Status</th>
                     </tr>
                   </thead>
 
                   <tbody>
                     {fundings.map((fund, index) => (
                       <tr key={fund._id}>
-                        <td style={styles.td}>{index + 1}</td>
+                        <td>{index + 1}</td>
 
-                        <td style={styles.td}>
-                          <div style={styles.userCell}>
+                        <td>
+                          <div className="user-cell">
                             {fund.user?.avatar ? (
                               <img
                                 src={fund.user.avatar}
-                                alt={fund.name}
-                                style={styles.avatar}
+                                alt={fund.name || "User"}
+                                className="user-avatar"
                               />
                             ) : (
-                              <div style={styles.avatarPlaceholder}>
-                                {(fund.name || "U").charAt(0).toUpperCase()}
+                              <div className="avatar-placeholder">
+                                {(fund.name || "U")
+                                  .charAt(0)
+                                  .toUpperCase()}
                               </div>
                             )}
 
                             <strong>
-                              {fund.name || fund.user?.name || "Unknown User"}
+                              {fund.name ||
+                                fund.user?.name ||
+                                "Unknown User"}
                             </strong>
                           </div>
                         </td>
 
-                        <td style={styles.td}>
+                        <td>
                           {fund.email || fund.user?.email || "N/A"}
                         </td>
 
-                        <td style={styles.amountCell}>
+                        <td className="amount-cell">
                           {formatAmount(fund.amount)}
                         </td>
 
-                        <td style={styles.td}>
-                          {formatDate(fund.createdAt)}
-                        </td>
+                        <td>{formatDate(fund.createdAt)}</td>
 
-                        <td style={styles.td}>
-                          <span style={styles.paidBadge}>
-                            Paid
-                          </span>
+                        <td>
+                          <span className="paid-badge">Paid</span>
                         </td>
                       </tr>
                     ))}
@@ -352,36 +370,38 @@ export default function FundingPage() {
 
       {showModal && (
         <div
-          style={styles.modalOverlay}
+          className="modal-overlay"
           onClick={() => {
             if (!paymentLoading) setShowModal(false);
           }}
         >
           <div
-            style={styles.modal}
+            className="funding-modal"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setShowModal(false)}
               disabled={paymentLoading}
-              style={styles.modalClose}
+              className="modal-close"
             >
               ×
             </button>
 
-            <div style={styles.modalIcon}>৳</div>
+            <div className="modal-icon">৳</div>
 
-            <h2 style={styles.modalTitle}>Give Fund</h2>
+            <h2 className="modal-title">Give Fund</h2>
 
-            <p style={styles.modalSubtitle}>
+            <p className="modal-subtitle">
               Your contribution can help save lives.
             </p>
 
             <form onSubmit={handleGiveFund}>
-              <label style={styles.label}>Funding Amount (BDT)</label>
+              <label className="form-label">
+                Funding Amount (BDT)
+              </label>
 
-              <div style={styles.amountInputWrapper}>
-                <span style={styles.currencySymbol}>৳</span>
+              <div className="amount-input-wrapper">
+                <span className="currency-symbol">৳</span>
 
                 <input
                   type="number"
@@ -391,17 +411,16 @@ export default function FundingPage() {
                   placeholder="Enter amount"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  style={styles.amountInput}
                   required
                   disabled={paymentLoading}
                 />
               </div>
 
               {error && (
-                <p style={styles.modalError}>{error}</p>
+                <p className="modal-error">{error}</p>
               )}
 
-              <div style={styles.paymentNote}>
+              <div className="payment-note">
                 <span>🔒</span>
                 <span>
                   Secure payment powered by Stripe Checkout.
@@ -411,10 +430,7 @@ export default function FundingPage() {
               <button
                 type="submit"
                 disabled={paymentLoading}
-                style={{
-                  ...styles.payButton,
-                  opacity: paymentLoading ? 0.7 : 1,
-                }}
+                className="pay-button"
               >
                 {paymentLoading
                   ? "Redirecting to Payment..."
@@ -422,7 +438,7 @@ export default function FundingPage() {
               </button>
             </form>
 
-            <p style={styles.secureText}>
+            <p className="secure-text">
               Your payment information is processed securely.
             </p>
           </div>
@@ -430,401 +446,577 @@ export default function FundingPage() {
       )}
 
       <Footer />
+
+      <style jsx global>{`
+        .funding-page {
+          min-height: 100vh;
+          background: #f7f8fa;
+          color: #252a34;
+        }
+
+        .funding-container {
+          width: 100%;
+          max-width: 1450px;
+          margin: 0 auto;
+          padding: 28px 24px 50px;
+          display: grid;
+          grid-template-columns: 245px minmax(0, 1fr);
+          gap: 24px;
+          align-items: start;
+          box-sizing: border-box;
+        }
+
+        .funding-sidebar {
+          background: #fff;
+          border-radius: 14px;
+          padding: 22px 15px;
+          box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          position: sticky;
+          top: 20px;
+          min-width: 0;
+        }
+
+        .sidebar-title {
+          font-size: 12px;
+          font-weight: 800;
+          letter-spacing: 1.5px;
+          color: #9ca3af;
+          padding: 5px 12px 14px;
+        }
+
+        .side-link {
+          display: block;
+          padding: 12px;
+          border-radius: 9px;
+          color: #596273;
+          text-decoration: none;
+          font-size: 14px;
+          font-weight: 600;
+          transition: 0.2s;
+        }
+
+        .side-link:hover {
+          background: #fff0f2;
+          color: #c92345;
+        }
+
+        .active-link {
+          background: #fff0f2;
+          color: #c92345;
+        }
+
+        .funding-main {
+          min-width: 0;
+          width: 100%;
+        }
+
+        .funding-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 15px;
+          flex-wrap: wrap;
+          margin-bottom: 24px;
+        }
+
+        .breadcrumb {
+          font-size: 12px;
+          color: #9ca3af;
+          margin: 0 0 8px;
+        }
+
+        .page-heading {
+          font-size: 28px;
+          font-weight: 800;
+          margin: 0 0 7px;
+        }
+
+        .page-subtitle {
+          font-size: 14px;
+          color: #858c99;
+          margin: 0;
+        }
+
+        .primary-button {
+          border: none;
+          background: #c92345;
+          color: #fff;
+          padding: 12px 20px;
+          border-radius: 9px;
+          font-size: 14px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: 0.2s;
+        }
+
+        .primary-button:hover {
+          background: #a91d3a;
+          transform: translateY(-1px);
+        }
+
+        .total-card {
+          width: 100%;
+          min-width: 0;
+          box-sizing: border-box;
+          background: linear-gradient(120deg, #c92345, #e34b65);
+          border-radius: 16px;
+          padding: 28px;
+          display: flex;
+          align-items: center;
+          gap: 20px;
+          color: #fff;
+          margin-bottom: 24px;
+          box-shadow: 0 10px 25px rgba(201, 35, 69, 0.15);
+          overflow: hidden;
+        }
+
+        .total-icon {
+          width: 65px;
+          height: 65px;
+          flex: 0 0 65px;
+          border-radius: 16px;
+          background: rgba(255, 255, 255, 0.18);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 35px;
+          font-weight: 800;
+        }
+
+        .total-content {
+          flex: 1 1 0;
+          min-width: 0;
+          max-width: 100%;
+        }
+
+        .total-label {
+          font-size: 11px;
+          font-weight: 800;
+          letter-spacing: 1.4px;
+          margin: 0 0 8px;
+          opacity: 0.85;
+          overflow-wrap: anywhere;
+        }
+
+        .total-amount {
+          display: block;
+          max-width: 100%;
+          font-size: clamp(20px, 3.2vw, 28px);
+          line-height: 1.2;
+          font-weight: 900;
+          margin: 0 0 6px;
+          overflow-wrap: anywhere;
+          word-break: break-word;
+        }
+
+        .total-description {
+          font-size: 12px;
+          line-height: 1.5;
+          margin: 0;
+          opacity: 0.85;
+          overflow-wrap: anywhere;
+        }
+
+        .table-card {
+          min-width: 0;
+          background: #fff;
+          border-radius: 14px;
+          padding: 24px;
+          box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+        }
+
+        .table-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+          flex-wrap: wrap;
+          margin-bottom: 22px;
+        }
+
+        .section-title {
+          font-size: 18px;
+          font-weight: 800;
+          margin: 0 0 6px;
+        }
+
+        .table-subtitle {
+          font-size: 12px;
+          color: #9299a5;
+          margin: 0;
+        }
+
+        .count-badge {
+          background: #fff0f2;
+          color: #c92345;
+          padding: 8px 12px;
+          border-radius: 20px;
+          font-size: 11px;
+          font-weight: 800;
+          white-space: nowrap;
+        }
+
+        .table-wrapper {
+          width: 100%;
+          overflow-x: auto;
+        }
+
+        .funding-table {
+          width: 100%;
+          min-width: 750px;
+          border-collapse: collapse;
+          text-align: left;
+        }
+
+        .funding-table th {
+          padding: 14px 12px;
+          background: #fafafa;
+          color: #858c99;
+          font-size: 11px;
+          font-weight: 800;
+          white-space: nowrap;
+          border-bottom: 1px solid #eee;
+        }
+
+        .funding-table td {
+          padding: 15px 12px;
+          font-size: 12px;
+          color: #596273;
+          border-bottom: 1px solid #f0f1f3;
+          white-space: nowrap;
+        }
+
+        .user-cell {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          color: #303744;
+        }
+
+        .user-avatar,
+        .avatar-placeholder {
+          width: 34px;
+          height: 34px;
+          flex: 0 0 34px;
+          border-radius: 50%;
+          object-fit: cover;
+        }
+
+        .avatar-placeholder {
+          background: #fff0f2;
+          color: #c92345;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-weight: 800;
+        }
+
+        .amount-cell {
+          font-size: 13px !important;
+          font-weight: 800;
+          color: #15803d !important;
+        }
+
+        .paid-badge {
+          background: #dcfce7;
+          color: #15803d;
+          padding: 6px 10px;
+          border-radius: 20px;
+          font-size: 10px;
+          font-weight: 800;
+        }
+
+        .empty-state {
+          text-align: center;
+          padding: 55px 15px;
+          color: #858c99;
+        }
+
+        .empty-icon {
+          width: 60px;
+          height: 60px;
+          margin: 0 auto 15px;
+          background: #fff0f2;
+          color: #c92345;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 30px;
+          font-weight: 800;
+        }
+
+        .error-message,
+        .success-message {
+          padding: 13px 16px;
+          border-radius: 9px;
+          margin-bottom: 18px;
+          font-size: 13px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .error-message {
+          background: #fee2e2;
+          color: #b91c1c;
+        }
+
+        .success-message {
+          background: #dcfce7;
+          color: #15803d;
+        }
+
+        .error-message button,
+        .success-message button {
+          border: none;
+          background: transparent;
+          font-size: 18px;
+          cursor: pointer;
+          color: inherit;
+        }
+
+        .modal-overlay {
+          position: fixed;
+          inset: 0;
+          background: rgba(15, 23, 42, 0.65);
+          backdrop-filter: blur(5px);
+          z-index: 1000;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 20px;
+          overflow-y: auto;
+        }
+
+        .funding-modal {
+          width: 100%;
+          max-width: 430px;
+          box-sizing: border-box;
+          background: #fff;
+          border-radius: 18px;
+          padding: 32px;
+          position: relative;
+          box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-close {
+          position: absolute;
+          right: 16px;
+          top: 12px;
+          border: none;
+          background: transparent;
+          font-size: 27px;
+          color: #9299a5;
+          cursor: pointer;
+        }
+
+        .modal-icon {
+          width: 55px;
+          height: 55px;
+          background: #fff0f2;
+          color: #c92345;
+          border-radius: 15px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 30px;
+          font-weight: 900;
+          margin-bottom: 17px;
+        }
+
+        .modal-title {
+          font-size: 23px;
+          font-weight: 900;
+          margin: 0 0 7px;
+        }
+
+        .modal-subtitle {
+          color: #858c99;
+          font-size: 13px;
+          margin: 0 0 25px;
+        }
+
+        .form-label {
+          display: block;
+          font-size: 13px;
+          font-weight: 700;
+          margin-bottom: 9px;
+          color: #303744;
+        }
+
+        .amount-input-wrapper {
+          display: flex;
+          align-items: center;
+          border: 1px solid #e5e7eb;
+          border-radius: 10px;
+          padding: 0 14px;
+          margin-bottom: 18px;
+        }
+
+        .currency-symbol {
+          font-size: 19px;
+          font-weight: 800;
+          color: #c92345;
+        }
+
+        .amount-input-wrapper input {
+          width: 100%;
+          min-width: 0;
+          padding: 14px 10px;
+          border: none;
+          outline: none;
+          font-size: 17px;
+          color: #252a34;
+        }
+
+        .payment-note {
+          display: flex;
+          gap: 9px;
+          align-items: center;
+          padding: 12px;
+          background: #f7f8fa;
+          border-radius: 9px;
+          color: #596273;
+          font-size: 11px;
+          margin-bottom: 18px;
+        }
+
+        .pay-button {
+          width: 100%;
+          padding: 14px;
+          background: #c92345;
+          color: #fff;
+          border: none;
+          border-radius: 10px;
+          font-size: 14px;
+          font-weight: 800;
+          cursor: pointer;
+        }
+
+        .pay-button:disabled {
+          opacity: 0.7;
+          cursor: not-allowed;
+        }
+
+        .modal-error {
+          color: #dc2626;
+          font-size: 12px;
+          margin: -8px 0 12px;
+        }
+
+        .secure-text {
+          text-align: center;
+          font-size: 10px;
+          color: #9ca3af;
+          margin: 15px 0 0;
+        }
+
+        @media (max-width: 900px) {
+          .funding-container {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 18px;
+            padding: 22px 18px 40px;
+          }
+
+          .funding-sidebar {
+            position: static;
+            width: 100%;
+            box-sizing: border-box;
+          }
+
+          .funding-main {
+            width: 100%;
+            min-width: 0;
+          }
+
+          .total-card {
+            gap: 14px;
+            padding: 20px;
+          }
+
+          .total-icon {
+            width: 54px;
+            height: 54px;
+            flex-basis: 54px;
+            font-size: 29px;
+          }
+
+          .total-label {
+            letter-spacing: 0.8px;
+          }
+
+          .total-amount {
+            font-size: clamp(20px, 4vw, 27px);
+          }
+        }
+
+        @media (max-width: 640px) {
+          .funding-container {
+            padding: 20px 14px 40px;
+          }
+
+          .funding-header {
+            align-items: flex-start;
+          }
+
+          .page-heading {
+            font-size: 25px;
+          }
+
+          .total-card {
+            align-items: flex-start;
+            padding: 18px;
+            gap: 12px;
+          }
+
+          .total-icon {
+            width: 46px;
+            height: 46px;
+            flex-basis: 46px;
+            font-size: 25px;
+            border-radius: 12px;
+          }
+
+          .total-amount {
+            font-size: clamp(18px, 5.5vw, 24px);
+          }
+
+          .table-card {
+            padding: 18px;
+          }
+
+          .funding-modal {
+            padding: 26px 20px;
+          }
+        }
+
+        @media (max-width: 380px) {
+          .total-card {
+            padding: 14px;
+            gap: 9px;
+          }
+
+          .total-icon {
+            width: 40px;
+            height: 40px;
+            flex-basis: 40px;
+            font-size: 22px;
+          }
+
+          .total-amount {
+            font-size: 17px;
+          }
+
+          .total-label {
+            font-size: 9px;
+          }
+        }
+      `}</style>
     </div>
   );
 }
-
-const styles = {
-  page: {
-    minHeight: "100vh",
-    background: "#f7f8fa",
-    color: "#252a34",
-  },
-  container: {
-    maxWidth: "1450px",
-    margin: "0 auto",
-    padding: "28px 24px 50px",
-    display: "grid",
-    gridTemplateColumns: "245px minmax(0, 1fr)",
-    gap: "24px",
-    alignItems: "start",
-  },
-  sidebar: {
-    background: "#fff",
-    borderRadius: "14px",
-    padding: "22px 15px",
-    boxShadow: "0 4px 18px rgba(0,0,0,0.04)",
-    display: "flex",
-    flexDirection: "column",
-    gap: "8px",
-    position: "sticky",
-    top: "20px",
-  },
-  sidebarTitle: {
-    fontSize: "12px",
-    fontWeight: "800",
-    letterSpacing: "1.5px",
-    color: "#9ca3af",
-    padding: "5px 12px 14px",
-  },
-  sideLink: {
-    padding: "12px",
-    borderRadius: "9px",
-    color: "#596273",
-    textDecoration: "none",
-    fontSize: "14px",
-    fontWeight: "600",
-  },
-  activeLink: {
-    background: "#fff0f2",
-    color: "#c92345",
-  },
-  main: {
-    minWidth: 0,
-  },
-  header: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: "15px",
-    flexWrap: "wrap",
-    marginBottom: "24px",
-  },
-  breadcrumb: {
-    fontSize: "12px",
-    color: "#9ca3af",
-    margin: "0 0 8px",
-  },
-  heading: {
-    fontSize: "28px",
-    fontWeight: "800",
-    margin: "0 0 7px",
-  },
-  subtitle: {
-    fontSize: "14px",
-    color: "#858c99",
-    margin: 0,
-  },
-  primaryButton: {
-    border: "none",
-    background: "#c92345",
-    color: "#fff",
-    padding: "12px 20px",
-    borderRadius: "9px",
-    fontSize: "14px",
-    fontWeight: "700",
-    cursor: "pointer",
-  },
-  totalCard: {
-    background: "linear-gradient(120deg, #c92345, #e34b65)",
-    borderRadius: "16px",
-    padding: "28px",
-    display: "flex",
-    alignItems: "center",
-    gap: "20px",
-    color: "#fff",
-    marginBottom: "24px",
-    boxShadow: "0 10px 25px rgba(201,35,69,0.15)",
-  },
-  totalIcon: {
-    width: "65px",
-    height: "65px",
-    borderRadius: "16px",
-    background: "rgba(255,255,255,0.18)",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: "35px",
-    fontWeight: "800",
-  },
-  totalLabel: {
-    fontSize: "11px",
-    fontWeight: "800",
-    letterSpacing: "1.4px",
-    margin: "0 0 8px",
-    opacity: 0.85,
-  },
-  totalAmount: {
-    fontSize: "32px",
-    fontWeight: "900",
-    margin: "0 0 6px",
-  },
-  totalDescription: {
-    fontSize: "12px",
-    margin: 0,
-    opacity: 0.85,
-  },
-  tableCard: {
-    background: "#fff",
-    borderRadius: "14px",
-    padding: "24px",
-    boxShadow: "0 4px 18px rgba(0,0,0,0.04)",
-  },
-  tableHeader: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: "12px",
-    flexWrap: "wrap",
-    marginBottom: "22px",
-  },
-  sectionTitle: {
-    fontSize: "18px",
-    fontWeight: "800",
-    margin: "0 0 6px",
-  },
-  tableSubtitle: {
-    fontSize: "12px",
-    color: "#9299a5",
-    margin: 0,
-  },
-  countBadge: {
-    background: "#fff0f2",
-    color: "#c92345",
-    padding: "8px 12px",
-    borderRadius: "20px",
-    fontSize: "11px",
-    fontWeight: "800",
-  },
-  tableWrapper: {
-    width: "100%",
-    overflowX: "auto",
-  },
-  table: {
-    width: "100%",
-    borderCollapse: "collapse",
-    textAlign: "left",
-    minWidth: "750px",
-  },
-  th: {
-    padding: "14px 12px",
-    background: "#fafafa",
-    color: "#858c99",
-    fontSize: "11px",
-    fontWeight: "800",
-    whiteSpace: "nowrap",
-    borderBottom: "1px solid #eee",
-  },
-  td: {
-    padding: "15px 12px",
-    fontSize: "12px",
-    color: "#596273",
-    borderBottom: "1px solid #f0f1f3",
-    whiteSpace: "nowrap",
-  },
-  userCell: {
-    display: "flex",
-    alignItems: "center",
-    gap: "10px",
-    color: "#303744",
-  },
-  avatar: {
-    width: "34px",
-    height: "34px",
-    borderRadius: "50%",
-    objectFit: "cover",
-  },
-  avatarPlaceholder: {
-    width: "34px",
-    height: "34px",
-    borderRadius: "50%",
-    background: "#fff0f2",
-    color: "#c92345",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontWeight: "800",
-  },
-  amountCell: {
-    padding: "15px 12px",
-    fontSize: "13px",
-    fontWeight: "800",
-    color: "#15803d",
-    borderBottom: "1px solid #f0f1f3",
-    whiteSpace: "nowrap",
-  },
-  paidBadge: {
-    background: "#dcfce7",
-    color: "#15803d",
-    padding: "6px 10px",
-    borderRadius: "20px",
-    fontSize: "10px",
-    fontWeight: "800",
-  },
-  emptyState: {
-    textAlign: "center",
-    padding: "55px 15px",
-    color: "#858c99",
-  },
-  emptyIcon: {
-    width: "60px",
-    height: "60px",
-    margin: "0 auto 15px",
-    background: "#fff0f2",
-    color: "#c92345",
-    borderRadius: "50%",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: "30px",
-    fontWeight: "800",
-  },
-  modalOverlay: {
-    position: "fixed",
-    inset: 0,
-    background: "rgba(15,23,42,0.65)",
-    backdropFilter: "blur(5px)",
-    zIndex: 1000,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: "20px",
-  },
-  modal: {
-    width: "100%",
-    maxWidth: "430px",
-    background: "#fff",
-    borderRadius: "18px",
-    padding: "32px",
-    position: "relative",
-    boxShadow: "0 20px 60px rgba(0,0,0,0.2)",
-  },
-  modalClose: {
-    position: "absolute",
-    right: "16px",
-    top: "12px",
-    border: "none",
-    background: "transparent",
-    fontSize: "27px",
-    color: "#9299a5",
-    cursor: "pointer",
-  },
-  modalIcon: {
-    width: "55px",
-    height: "55px",
-    background: "#fff0f2",
-    color: "#c92345",
-    borderRadius: "15px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: "30px",
-    fontWeight: "900",
-    marginBottom: "17px",
-  },
-  modalTitle: {
-    fontSize: "23px",
-    fontWeight: "900",
-    margin: "0 0 7px",
-  },
-  modalSubtitle: {
-    color: "#858c99",
-    fontSize: "13px",
-    margin: "0 0 25px",
-  },
-  label: {
-    display: "block",
-    fontSize: "13px",
-    fontWeight: "700",
-    marginBottom: "9px",
-    color: "#303744",
-  },
-  amountInputWrapper: {
-    display: "flex",
-    alignItems: "center",
-    border: "1px solid #e5e7eb",
-    borderRadius: "10px",
-    padding: "0 14px",
-    marginBottom: "18px",
-  },
-  currencySymbol: {
-    fontSize: "19px",
-    fontWeight: "800",
-    color: "#c92345",
-  },
-  amountInput: {
-    width: "100%",
-    padding: "14px 10px",
-    border: "none",
-    outline: "none",
-    fontSize: "17px",
-    color: "#252a34",
-  },
-  paymentNote: {
-    display: "flex",
-    gap: "9px",
-    alignItems: "center",
-    padding: "12px",
-    background: "#f7f8fa",
-    borderRadius: "9px",
-    color: "#596273",
-    fontSize: "11px",
-    marginBottom: "18px",
-  },
-  payButton: {
-    width: "100%",
-    padding: "14px",
-    background: "#c92345",
-    color: "#fff",
-    border: "none",
-    borderRadius: "10px",
-    fontSize: "14px",
-    fontWeight: "800",
-    cursor: "pointer",
-  },
-  secureText: {
-    textAlign: "center",
-    fontSize: "10px",
-    color: "#9ca3af",
-    margin: "15px 0 0",
-  },
-  modalError: {
-    color: "#dc2626",
-    fontSize: "12px",
-    margin: "-8px 0 12px",
-  },
-  errorMessage: {
-    padding: "13px 16px",
-    background: "#fee2e2",
-    color: "#b91c1c",
-    borderRadius: "9px",
-    marginBottom: "18px",
-    fontSize: "13px",
-    display: "flex",
-    justifyContent: "space-between",
-  },
-  successMessage: {
-    padding: "13px 16px",
-    background: "#dcfce7",
-    color: "#15803d",
-    borderRadius: "9px",
-    marginBottom: "18px",
-    fontSize: "13px",
-    display: "flex",
-    justifyContent: "space-between",
-  },
-  closeMessage: {
-    border: "none",
-    background: "transparent",
-    fontSize: "18px",
-    cursor: "pointer",
-    color: "inherit",
-  },
-  loadingPage: {
-    minHeight: "70vh",
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "15px",
-    color: "#596273",
-  },
-  loader: {
-    width: "36px",
-    height: "36px",
-    border: "4px solid #f3d5dc",
-    borderTop: "4px solid #c92345",
-    borderRadius: "50%",
-    animation: "spin 1s linear infinite",
-  },
-};
