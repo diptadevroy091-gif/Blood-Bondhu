@@ -26,7 +26,7 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
       }
     };
 
-    if (user !== undefined) {
+    if (user) {
       setCurrentUser(user);
     } else {
       loadUser();
@@ -75,11 +75,10 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
     "User";
 
   const firstName = String(displayName).trim().split(/\s+/)[0] || "User";
+  const avatar = currentUser?.avatar || currentUser?.user?.avatar || "";
 
   const closeMenu = () => setMenuOpen(false);
 
-  // Home page callback থাকলে সেটি ব্যবহার করবে।
-  // অন্য পেজে callback না থাকলে Navbar নিজেই AuthModal খুলবে।
   const handleLogin = () => {
     closeMenu();
 
@@ -116,7 +115,6 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
     }
 
     setAuthModalOpen(false);
-
     window.dispatchEvent(new Event("storage"));
   };
 
@@ -158,6 +156,12 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
       : []),
   ];
 
+  const avatarStyle = avatar
+    ? {
+        backgroundImage: `url("${avatar}")`,
+      }
+    : {};
+
   return (
     <>
       <header className="bb-navbar-fixed">
@@ -183,16 +187,12 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
                 Dashboard ↗
               </Link>
 
-              <Link href="/dashboard/profile" className="bb-profile-fixed">
-                <span
-                  className="bb-avatar-fixed"
-                  style={{
-                    backgroundImage: currentUser.avatar
-                      ? `url("${currentUser.avatar}")`
-                      : "none",
-                  }}
-                >
-                  {!currentUser.avatar && firstName.charAt(0).toUpperCase()}
+              <Link
+                href="/dashboard/profile"
+                className="bb-profile-fixed"
+              >
+                <span className="bb-avatar-fixed" style={avatarStyle}>
+                  {!avatar && firstName.charAt(0).toUpperCase()}
                 </span>
 
                 <strong className="bb-name-fixed">{firstName}</strong>
@@ -270,14 +270,9 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
                   <div className="bb-mobile-user">
                     <span
                       className="bb-avatar-fixed"
-                      style={{
-                        backgroundImage: currentUser.avatar
-                          ? `url("${currentUser.avatar}")`
-                          : "none",
-                      }}
+                      style={avatarStyle}
                     >
-                      {!currentUser.avatar &&
-                        firstName.charAt(0).toUpperCase()}
+                      {!avatar && firstName.charAt(0).toUpperCase()}
                     </span>
 
                     <div className="bb-mobile-user-info">
@@ -372,44 +367,41 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
         .bb-brand-fixed {
           display: inline-flex !important;
           flex-direction: row !important;
-          flex-wrap: nowrap !important;
           align-items: center !important;
-          gap: 9px !important;
-          flex: 0 0 auto !important;
-          white-space: nowrap !important;
-          text-decoration: none !important;
+          gap: 9px;
+          flex: 0 0 auto;
+          white-space: nowrap;
+          text-decoration: none;
         }
 
         .bb-brand-icon-fixed {
           display: inline-flex !important;
           align-items: center !important;
           justify-content: center !important;
-          width: 48px !important;
-          height: 48px !important;
-          min-width: 48px !important;
-          flex: 0 0 48px !important;
+          width: 48px;
+          height: 48px;
+          min-width: 48px;
+          flex: 0 0 48px;
           border-radius: 13px;
           background: #c92345;
-          color: #fff !important;
-          font-size: 27px !important;
-          line-height: 1 !important;
+          color: #fff;
+          font-size: 27px;
+          line-height: 1;
         }
 
         .bb-brand-text-fixed {
           display: inline-block !important;
-          visibility: visible !important;
-          opacity: 1 !important;
-          white-space: nowrap !important;
-          color: #171717 !important;
-          font-family: Arial, Helvetica, sans-serif !important;
-          font-size: 23px !important;
-          font-weight: 800 !important;
-          line-height: 1.2 !important;
-          letter-spacing: -1px !important;
+          white-space: nowrap;
+          color: #171717;
+          font-family: Arial, Helvetica, sans-serif;
+          font-size: 23px;
+          font-weight: 800;
+          line-height: 1.2;
+          letter-spacing: -1px;
         }
 
         .bb-brand-text-fixed span {
-          color: #c92345 !important;
+          color: #c92345;
         }
 
         .bb-navigation-fixed {
@@ -424,15 +416,15 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
         }
 
         .bb-navigation-fixed a {
-          color: #555 !important;
-          text-decoration: none !important;
+          color: #555;
+          text-decoration: none;
           font-size: 14px;
           font-weight: 600;
-          white-space: nowrap !important;
+          white-space: nowrap;
         }
 
         .bb-navigation-fixed a:hover {
-          color: #c92345 !important;
+          color: #c92345;
         }
 
         .bb-account-fixed {
@@ -440,89 +432,97 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
           flex-direction: row !important;
           flex-wrap: nowrap !important;
           align-items: center !important;
-          justify-content: flex-end !important;
-          gap: 13px !important;
-          flex: 0 0 auto !important;
-          width: max-content !important;
-          min-width: max-content !important;
-          white-space: nowrap !important;
+          justify-content: flex-end;
+          gap: 13px;
+          flex: 0 0 auto;
+          width: max-content;
+          min-width: max-content;
+          white-space: nowrap;
         }
 
         .bb-dashboard-fixed {
           display: inline-flex !important;
-          align-items: center !important;
-          flex: 0 0 auto !important;
-          white-space: nowrap !important;
-          color: #222 !important;
+          align-items: center;
+          color: #222;
           font-size: 14px;
           font-weight: 650;
-          text-decoration: none !important;
+          text-decoration: none;
+          white-space: nowrap;
         }
 
-        .bb-profile-fixed {
+        .bb-navbar-fixed .bb-profile-fixed {
           display: inline-flex !important;
           flex-direction: row !important;
           flex-wrap: nowrap !important;
           align-items: center !important;
           justify-content: flex-start !important;
-          gap: 8px !important;
+          gap: 9px !important;
           flex: 0 0 auto !important;
           width: max-content !important;
           min-width: max-content !important;
-          white-space: nowrap !important;
+          height: 44px !important;
+          padding: 0 !important;
+          margin: 0 !important;
+          box-sizing: border-box !important;
           text-decoration: none !important;
+          white-space: nowrap !important;
           overflow: visible !important;
         }
 
-        .bb-avatar-fixed {
+        .bb-navbar-fixed .bb-avatar-fixed {
           display: inline-flex !important;
+          position: relative !important;
+          flex-direction: row !important;
           align-items: center !important;
           justify-content: center !important;
+          flex: 0 0 42px !important;
           width: 42px !important;
           height: 42px !important;
           min-width: 42px !important;
-          flex: 0 0 42px !important;
-          border-radius: 50%;
+          min-height: 42px !important;
+          max-width: 42px !important;
+          max-height: 42px !important;
+          box-sizing: border-box !important;
+          margin: 0 !important;
+          padding: 0 !important;
+          border: 1px solid #eee !important;
+          border-radius: 50% !important;
+          overflow: hidden !important;
           background-color: #f3e9e9;
-          background-position: center;
-          background-size: cover;
-          background-repeat: no-repeat;
-          overflow: hidden;
-          border: 1px solid #eee;
-          color: #bd2343 !important;
+          background-position: center !important;
+          background-size: cover !important;
+          background-repeat: no-repeat !important;
+          color: #bd2343;
+          font-size: 15px;
           font-weight: 700;
-          box-sizing: border-box;
+          line-height: 1;
         }
 
-        .bb-name-fixed {
-          display: inline-block !important;
-          visibility: visible !important;
-          opacity: 1 !important;
-          position: relative !important;
-          z-index: 2 !important;
-          min-width: max-content !important;
-          width: auto !important;
-          height: auto !important;
-          color: #222 !important;
-          font-family: Arial, Helvetica, sans-serif !important;
-          font-size: 14px !important;
-          font-weight: 700 !important;
-          line-height: 1.2 !important;
-          white-space: nowrap !important;
-          flex: 0 0 auto !important;
-          overflow: visible !important;
-        }
-
+        .bb-navbar-fixed .bb-name-fixed {
+  display: inline-block !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: max-content !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: #222 !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  transform: translateY(-4px) !important;
+}
         .bb-signout-fixed {
           display: inline-flex !important;
-          align-items: center !important;
-          flex: 0 0 auto !important;
+          align-items: center;
+          flex: 0 0 auto;
           border: none;
           background: transparent;
           color: #777;
           cursor: pointer;
           font-size: 13px;
-          white-space: nowrap !important;
+          white-space: nowrap;
         }
 
         .bb-login-fixed {
@@ -558,7 +558,7 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
           }
 
           .bb-brand-text-fixed {
-            font-size: 18px !important;
+            font-size: 18px;
           }
 
           .bb-navigation-fixed {
@@ -570,7 +570,7 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
           }
 
           .bb-account-fixed {
-            gap: 8px !important;
+            gap: 8px;
           }
 
           .bb-dashboard-fixed,
@@ -582,10 +582,13 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
             font-size: 11px;
           }
 
-          .bb-avatar-fixed {
+          .bb-navbar-fixed .bb-avatar-fixed {
             width: 35px !important;
             height: 35px !important;
             min-width: 35px !important;
+            min-height: 35px !important;
+            max-width: 35px !important;
+            max-height: 35px !important;
             flex-basis: 35px !important;
           }
         }
@@ -598,16 +601,16 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
           }
 
           .bb-brand-icon-fixed {
-            width: 38px !important;
-            height: 38px !important;
-            min-width: 38px !important;
-            flex-basis: 38px !important;
-            font-size: 22px !important;
+            width: 38px;
+            height: 38px;
+            min-width: 38px;
+            flex-basis: 38px;
+            font-size: 22px;
             border-radius: 11px;
           }
 
           .bb-brand-text-fixed {
-            font-size: 18px !important;
+            font-size: 18px;
           }
 
           .bb-navigation-fixed,
@@ -804,14 +807,17 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
           }
 
           .bb-mobile-user {
-            display: flex;
-            align-items: center;
-            gap: 9px;
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: flex-start !important;
+            gap: 9px !important;
             padding: 2px 3px 9px;
           }
 
           .bb-mobile-user-info {
             min-width: 0;
+            flex: 1;
           }
 
           .bb-mobile-user-info strong {
@@ -889,7 +895,7 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
           }
 
           .bb-brand-text-fixed {
-            font-size: 16px !important;
+            font-size: 16px;
           }
 
           .bb-menu-toggle {
