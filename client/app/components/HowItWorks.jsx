@@ -5,21 +5,21 @@ const steps = [
     icon: "👤",
     title: "Create an Account",
     description:
-      "Register as a donor and provide your blood group and location.",
+      "Join the BloodBondhu community by creating your account. Add your blood group and location to help people find you when every second matters.",
   },
   {
     number: "02",
     icon: "🔍",
     title: "Find Blood Donors",
     description:
-      "Search for available donors by blood group, district and upazila.",
+      "Find potential blood donors easily by searching their blood group, district and upazila. Connect with people who are ready to make a difference.",
   },
   {
     number: "03",
     icon: "♥",
     title: "Save a Life",
     description:
-      "Connect with a donor and help someone in need of blood.",
+      "Every blood donation brings hope to someone in need. Connect with donors, offer your support and become a reason someone gets another chance at life.",
   },
 ];
 
