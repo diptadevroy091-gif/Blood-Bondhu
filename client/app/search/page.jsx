@@ -31,14 +31,13 @@ export default function SearchDonorsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [searched, setSearched] = useState(false);
+  const [selectedDonor, setSelectedDonor] = useState(null);
 
-  // Bangladesh divisions
   const divisions = useMemo(
     () => Object.keys(geoData.divisions || {}).sort(),
     []
   );
 
-  // Districts according to selected division
   const districts = useMemo(() => {
     if (!division) return [];
 
@@ -47,7 +46,6 @@ export default function SearchDonorsPage() {
     return Object.keys(selectedDivision?.districts || {}).sort();
   }, [division]);
 
-  // Upazilas according to selected district
   const upazilas = useMemo(() => {
     if (!division || !district) return [];
 
@@ -211,7 +209,9 @@ export default function SearchDonorsPage() {
                     }
                   >
                     <option value="">
-                      {division ? "Select District" : "Select Division First"}
+                      {division
+                        ? "Select District"
+                        : "Select Division First"}
                     </option>
 
                     {districts.map((item) => (
@@ -232,7 +232,9 @@ export default function SearchDonorsPage() {
                     onChange={(e) => setUpazila(e.target.value)}
                   >
                     <option value="">
-                      {district ? "Select Upazila" : "Select District First"}
+                      {district
+                        ? "Select Upazila"
+                        : "Select District First"}
                     </option>
 
                     {upazilas.map((item) => (
@@ -286,8 +288,8 @@ export default function SearchDonorsPage() {
                 <article className="donor-card" key={donor._id}>
                   <div className="donor-top">
                     <img
-                      src={donor.avatar}
-                      alt={donor.name}
+                      src={donor.avatar || "/images/default-avatar.png"}
+                      alt={donor.name || "Blood donor"}
                       className="donor-avatar"
                     />
 
@@ -306,10 +308,20 @@ export default function SearchDonorsPage() {
                     <span>⌖</span>
 
                     <div>
-                      <strong>{donor.upazila}</strong>
-                      <p>{donor.district}, Bangladesh</p>
+                      <strong>{donor.upazila || "Not provided"}</strong>
+                      <p>
+                        {donor.district || "Not provided"}, Bangladesh
+                      </p>
                     </div>
                   </div>
+
+                  <button
+                    type="button"
+                    className="view-details-btn"
+                    onClick={() => setSelectedDonor(donor)}
+                  >
+                    View Details <span>→</span>
+                  </button>
 
                   <div className="donor-footer">
                     <span>Blood Donor</span>
@@ -337,6 +349,92 @@ export default function SearchDonorsPage() {
           )}
         </section>
       </main>
+
+      {selectedDonor && (
+        <div
+          className="details-overlay"
+          onClick={() => setSelectedDonor(null)}
+        >
+          <div
+            className="details-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="donor-details-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="modal-close"
+              onClick={() => setSelectedDonor(null)}
+              aria-label="Close donor details"
+            >
+              ×
+            </button>
+
+            <div className="modal-header">
+              <img
+                src={
+                  selectedDonor.avatar ||
+                  "/images/default-avatar.png"
+                }
+                alt={selectedDonor.name || "Blood donor"}
+                className="modal-avatar"
+              />
+
+              <span className="available-badge">
+                <span /> Available
+              </span>
+
+              <h2 id="donor-details-title">
+                {selectedDonor.name || "Blood Donor"}
+              </h2>
+
+              <div className="modal-blood">
+                {selectedDonor.bloodGroup || "N/A"}
+              </div>
+
+              <p>Blood Donor · BloodBondhu Community</p>
+            </div>
+
+            <div className="modal-information">
+              <h3>Donor Information</h3>
+
+              <div className="information-row">
+                <span>Blood Group</span>
+                <strong>{selectedDonor.bloodGroup || "Not provided"}</strong>
+              </div>
+
+              <div className="information-row">
+                <span>Division</span>
+                <strong>{selectedDonor.division || "Not provided"}</strong>
+              </div>
+
+              <div className="information-row">
+                <span>District</span>
+                <strong>{selectedDonor.district || "Not provided"}</strong>
+              </div>
+
+              <div className="information-row">
+                <span>Upazila</span>
+                <strong>{selectedDonor.upazila || "Not provided"}</strong>
+              </div>
+
+              <div className="information-row">
+                <span>Availability</span>
+                <strong className="available-text">Available</strong>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="modal-done-btn"
+              onClick={() => setSelectedDonor(null)}
+            >
+              Close Details
+            </button>
+          </div>
+        </div>
+      )}
 
       <Footer />
 
@@ -525,6 +623,7 @@ export default function SearchDonorsPage() {
           align-items: center;
           justify-content: space-between;
           margin-bottom: 17px;
+          gap: 8px;
         }
 
         .donor-avatar {
@@ -542,6 +641,7 @@ export default function SearchDonorsPage() {
           border-radius: 30px;
           font-size: 11px;
           font-weight: 750;
+          white-space: nowrap;
         }
 
         .available-badge span {
@@ -593,6 +693,33 @@ export default function SearchDonorsPage() {
           margin-top: 4px;
           color: #888;
           font-size: 12px;
+        }
+
+        .view-details-btn {
+          width: 100%;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          gap: 9px;
+          padding: 12px 15px;
+          margin-top: 20px;
+          border: 1px solid #c92345;
+          border-radius: 9px;
+          background: #fff0f3;
+          color: #c92345;
+          font-size: 13px;
+          font-weight: 800;
+          cursor: pointer;
+          transition: .2s ease;
+        }
+
+        .view-details-btn:hover {
+          background: #c92345;
+          color: white;
+        }
+
+        .view-details-btn span {
+          font-size: 17px;
         }
 
         .donor-footer {
@@ -659,6 +786,156 @@ export default function SearchDonorsPage() {
           margin: 15px 0;
         }
 
+        /* Donor details modal */
+
+        .details-overlay {
+          position: fixed;
+          inset: 0;
+          z-index: 9999;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          padding: 20px;
+          background: rgba(15, 15, 20, .65);
+          backdrop-filter: blur(5px);
+          overflow-y: auto;
+        }
+
+        .details-modal {
+          width: 100%;
+          max-width: 450px;
+          max-height: 90vh;
+          overflow-y: auto;
+          position: relative;
+          padding: 30px;
+          border-radius: 20px;
+          background: white;
+          box-shadow: 0 20px 70px rgba(0,0,0,.25);
+          animation: modalAppear .2s ease;
+        }
+
+        @keyframes modalAppear {
+          from {
+            opacity: 0;
+            transform: translateY(12px) scale(.98);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
+
+        .modal-close {
+          position: absolute;
+          top: 13px;
+          right: 16px;
+          width: 35px;
+          height: 35px;
+          border: none;
+          border-radius: 50%;
+          background: #f5f5f5;
+          color: #555;
+          font-size: 25px;
+          cursor: pointer;
+        }
+
+        .modal-close:hover {
+          background: #ffe5eb;
+          color: #c92345;
+        }
+
+        .modal-header {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+          padding: 12px 0 24px;
+          border-bottom: 1px solid #eee;
+        }
+
+        .modal-avatar {
+          width: 95px;
+          height: 95px;
+          object-fit: cover;
+          border-radius: 50%;
+          border: 4px solid #ffe1e7;
+          margin-bottom: 15px;
+        }
+
+        .modal-header h2 {
+          margin: 13px 0 9px;
+          color: #252525;
+          font-size: 23px;
+          font-weight: 850;
+        }
+
+        .modal-blood {
+          padding: 9px 17px;
+          border-radius: 10px;
+          background: #fff0f3;
+          color: #c92345;
+          font-size: 19px;
+          font-weight: 850;
+        }
+
+        .modal-header p {
+          margin-top: 12px;
+          color: #888;
+          font-size: 12px;
+        }
+
+        .modal-information {
+          padding-top: 22px;
+        }
+
+        .modal-information h3 {
+          margin-bottom: 15px;
+          color: #333;
+          font-size: 16px;
+          font-weight: 800;
+        }
+
+        .information-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 15px;
+          padding: 13px 0;
+          border-bottom: 1px solid #f0f0f0;
+          font-size: 13px;
+        }
+
+        .information-row span {
+          color: #888;
+        }
+
+        .information-row strong {
+          color: #333;
+          text-align: right;
+          overflow-wrap: anywhere;
+        }
+
+        .information-row .available-text {
+          color: #16834a;
+        }
+
+        .modal-done-btn {
+          width: 100%;
+          margin-top: 22px;
+          padding: 13px;
+          border: none;
+          border-radius: 10px;
+          background: #c92345;
+          color: white;
+          font-size: 14px;
+          font-weight: 800;
+          cursor: pointer;
+        }
+
+        .modal-done-btn:hover {
+          background: #a91d39;
+        }
+
         @media (max-width: 900px) {
           .filter-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -723,6 +1000,10 @@ export default function SearchDonorsPage() {
           .result-count {
             font-size: 10px;
             padding: 7px 9px;
+          }
+
+          .details-modal {
+            padding: 24px 20px;
           }
         }
 

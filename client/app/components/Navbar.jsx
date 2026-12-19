@@ -89,14 +89,27 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
     router.push("/");
   };
 
+  // Public links + Funding for logged-in users.
   const navLinks = [
-    { href: "/", label: "Home", icon: "⌂" },
-    { href: "/search", label: "Find Donors", icon: "♡" },
+    {
+      href: "/search",
+      label: "Find Donors",
+      icon: "♡",
+    },
     {
       href: "/donation-requests",
       label: "Donation Requests",
       icon: "♥",
     },
+    ...(currentUser
+      ? [
+          {
+            href: "/dashboard/funding",
+            label: "Funding",
+            icon: "৳",
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -136,9 +149,7 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
                   {!currentUser.avatar && firstName.charAt(0).toUpperCase()}
                 </span>
 
-                <strong className="bb-name-fixed">
-                  {firstName}
-                </strong>
+                <strong className="bb-name-fixed">{firstName}</strong>
               </Link>
 
               <button
@@ -376,7 +387,6 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
           color: #c92345 !important;
         }
 
-        /* Desktop account row */
         .bb-account-fixed {
           display: flex !important;
           flex-direction: row !important;
@@ -401,7 +411,6 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
           text-decoration: none !important;
         }
 
-        /* Avatar and name */
         .bb-profile-fixed {
           display: inline-flex !important;
           flex-direction: row !important;
@@ -533,7 +542,6 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
           }
         }
 
-        /* Mobile navigation */
         @media (max-width: 760px) {
           .bb-navbar-fixed {
             min-height: 68px;
