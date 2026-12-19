@@ -7,8 +7,6 @@ import { usePathname } from "next/navigation";
 const API_URL = "http://localhost:5000/api";
 const CHAT_PREFIX = "bloodbondhu-chat-";
 const GUEST_PREFIX = "bloodbondhu-guest-chat-";
-
-// Guest customer default portrait
 const GUEST_AVATAR = "https://randomuser.me/api/portraits/men/32.jpg";
 
 const QUICK_QUESTIONS = [
@@ -55,6 +53,7 @@ function BotLogo({ size = 38 }) {
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-label="BloodBondhu AI"
+      style={{ display: "block", flexShrink: 0 }}
     >
       <defs>
         <linearGradient id="botGradient" x1="8" y1="5" x2="56" y2="60">
@@ -63,56 +62,19 @@ function BotLogo({ size = 38 }) {
           <stop offset="1" stopColor="#A78BFA" />
         </linearGradient>
       </defs>
-
-      <path
-        d="M32 7V14"
-        stroke="url(#botGradient)"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-
+      <path d="M32 7V14" stroke="url(#botGradient)" strokeWidth="3" strokeLinecap="round" />
       <circle cx="32" cy="5" r="3" fill="#67E8F9" />
-
-      <rect
-        x="10"
-        y="16"
-        width="44"
-        height="36"
-        rx="13"
-        stroke="url(#botGradient)"
-        strokeWidth="3.5"
-      />
-
-      <path
-        d="M10 29H5V39H10M54 29H59V39H54"
-        stroke="url(#botGradient)"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-
+      <rect x="10" y="16" width="44" height="36" rx="13" stroke="url(#botGradient)" strokeWidth="3.5" />
+      <path d="M10 29H5V39H10M54 29H59V39H54" stroke="url(#botGradient)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
       <rect x="17" y="25" width="30" height="17" rx="7" fill="#1E293B" />
       <circle cx="25" cy="33.5" r="3.5" fill="#67E8F9" />
       <circle cx="39" cy="33.5" r="3.5" fill="#A78BFA" />
-
-      <path
-        d="M25 47H39"
-        stroke="#67E8F9"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      />
-
-      <path
-        d="M20 56H44"
-        stroke="url(#botGradient)"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
+      <path d="M25 47H39" stroke="#67E8F9" strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M20 56H44" stroke="url(#botGradient)" strokeWidth="3" strokeLinecap="round" />
     </svg>
   );
 }
 
-// Logged-in account অথবা Guest session
 function getAccount() {
   try {
     const token = localStorage.getItem("bloodbondhu-token");
@@ -139,7 +101,6 @@ function getAccount() {
       }
     }
 
-    // Guest-এর জন্য আলাদা স্থায়ী Browser Session
     let guestId = localStorage.getItem("bloodbondhu-guest-id");
 
     if (!guestId) {
@@ -190,7 +151,6 @@ export default function Chatbot() {
   const typingRef = useRef(false);
   const openedOnceRef = useRef(false);
 
-  // Account ও Guest session sync
   const syncAccount = useCallback(() => {
     const account = getAccount();
 
@@ -214,7 +174,6 @@ export default function Chatbot() {
     syncAccount();
   }, [syncAccount, pathname]);
 
-  // Login, Logout এবং অন্য Tab-এর পরিবর্তন শনাক্ত
   useEffect(() => {
     const handleStorage = (event) => {
       if (
@@ -227,8 +186,6 @@ export default function Chatbot() {
     };
 
     const handleLogout = () => {
-      // Logout হলে Guest Chat-এ ফিরে যাবে।
-      // Guest history আলাদা prefix-এ থাকায় মুছে যাবে না।
       syncAccount();
       setIsOpen(false);
       setShowEmojiPicker(false);
@@ -248,7 +205,6 @@ export default function Chatbot() {
     };
   }, [syncAccount]);
 
-  // Account অনুযায়ী Chat History save
   useEffect(() => {
     if (!chatReady || !storageKey) return;
 
@@ -259,7 +215,6 @@ export default function Chatbot() {
     }
   }, [messages, storageKey, chatReady]);
 
-  // Panel-এর বাইরে click করলে minimize
   useEffect(() => {
     if (!isOpen) return;
 
@@ -277,7 +232,6 @@ export default function Chatbot() {
     };
   }, [isOpen]);
 
-  // নতুন message এলে নিচে scroll
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
       behavior: "smooth",
@@ -291,7 +245,6 @@ export default function Chatbot() {
     }
   }, [isOpen, loading, isTyping, isTypingMessage]);
 
-  // AI typing animation
   const typeMessage = async (content) => {
     if (typingRef.current) return;
 
@@ -328,7 +281,6 @@ export default function Chatbot() {
     setIsTypingMessage(false);
   };
 
-  // Chat Open
   const openChatbot = async () => {
     if (!chatReady || isOpen) return;
 
@@ -349,7 +301,6 @@ export default function Chatbot() {
     await typeMessage(welcome);
   };
 
-  // Send Message
   const sendMessage = async (messageText = input) => {
     const message = messageText.trim();
 
@@ -419,9 +370,48 @@ export default function Chatbot() {
     inputRef.current?.focus();
   };
 
+  const avatarStyle = {
+    width: "32px",
+    height: "32px",
+    minWidth: "32px",
+    maxWidth: "32px",
+    flex: "0 0 32px",
+    borderRadius: "50%",
+    objectFit: "cover",
+    border: "1px solid rgba(103,232,249,0.35)",
+    background: "#1c2942",
+    display: "block",
+  };
+
+  const messageRowStyle = {
+    display: "flex",
+    width: "100%",
+    minWidth: 0,
+    alignItems: "flex-end",
+    gap: "8px",
+    marginBottom: "13px",
+    boxSizing: "border-box",
+  };
+
+  const bubbleStyle = {
+    display: "block",
+    width: "fit-content",
+    minWidth: 0,
+    maxWidth: "calc(100% - 42px)",
+    boxSizing: "border-box",
+    padding: "9px 12px",
+    borderRadius: "16px",
+    fontSize: "12px",
+    lineHeight: 1.8,
+    whiteSpace: "pre-wrap",
+    overflowWrap: "anywhere",
+    wordBreak: "break-word",
+    flex: "0 1 auto",
+    color: "#f8fafc",
+  };
+
   return (
     <>
-      {/* Floating Premium Bot Logo */}
       {!isOpen && (
         <button
           type="button"
@@ -431,31 +421,32 @@ export default function Chatbot() {
           className="fixed bottom-6 right-5 z-[99999] flex h-14 w-14 items-center justify-center transition duration-300 hover:scale-110 disabled:opacity-40"
         >
           <BotLogo size={52} />
-
           <span className="absolute right-1 top-1 h-3 w-3 rounded-full border-2 border-white bg-emerald-400 shadow-[0_0_10px_#34d399]" />
         </button>
       )}
 
-      {/* Premium Chat Panel */}
       {isOpen && (
         <div
           ref={panelRef}
-          className="fixed bottom-4 right-4 z-[99999] flex h-[min(540px,calc(100dvh-32px))] w-[min(355px,calc(100vw-24px))] min-h-0 flex-col overflow-hidden rounded-[22px] border border-white/10 bg-[#0b1224] shadow-[0_20px_70px_rgba(0,0,0,0.45)]"
+          className="fixed bottom-4 right-4 z-[99999] flex flex-col overflow-hidden rounded-[22px] border border-white/10 bg-[#0b1224] shadow-[0_20px_70px_rgba(0,0,0,0.45)]"
+          style={{
+            width: "min(355px, calc(100vw - 24px))",
+            height: "min(540px, calc(100dvh - 32px))",
+            minHeight: 0,
+            boxSizing: "border-box",
+          }}
         >
           {/* Header */}
           <div className="relative z-20 flex shrink-0 items-center justify-between border-b border-white/10 bg-gradient-to-r from-[#111d3c] via-[#172b53] to-[#242052] px-4 py-3">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="shrink-0">
-                <BotLogo size={39} />
-              </div>
+              <BotLogo size={39} />
 
               <div className="min-w-0">
                 <h2 className="truncate text-[14px] font-bold tracking-wide text-white">
                   BloodBondhu Assistant
                 </h2>
-
                 <p className="mt-1 flex items-center gap-1.5 text-[11px] text-cyan-200">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_7px_#34d399]" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                   AI Assistant · Online
                 </p>
               </div>
@@ -474,79 +465,90 @@ export default function Chatbot() {
             </button>
           </div>
 
-          {/* Messages */}
-          <div className="relative min-h-0 w-full flex-1 overflow-x-hidden overflow-y-auto bg-[radial-gradient(ellipse_at_top,_#18294a_0%,_#0b1224_55%,_#080e1b_100%)] px-3 py-4">
+          {/* Messages Area */}
+          <div
+            className="relative flex-1 overflow-x-hidden overflow-y-auto bg-[radial-gradient(ellipse_at_top,_#18294a_0%,_#0b1224_55%,_#080e1b_100%)]"
+            style={{
+              minWidth: 0,
+              minHeight: 0,
+              width: "100%",
+              padding: "14px 12px",
+              boxSizing: "border-box",
+            }}
+          >
             <div className="mb-5 flex flex-col items-center text-center">
               <BotLogo size={45} />
-
-              <h3 className="mt-2 text-xs font-bold tracking-wide text-slate-100">
+              <h3 className="mt-2 text-xs font-bold text-slate-100">
                 BloodBondhu AI
               </h3>
-
               <p className="mt-1 text-[10px] text-slate-400">
                 Your intelligent blood donation assistant
               </p>
-
               <span className="mt-2 rounded-full border border-cyan-300/15 bg-cyan-300/5 px-3 py-1 text-[9px] tracking-wider text-cyan-200">
                 PRIVATE CONVERSATION
               </span>
             </div>
 
-            {messages.map((message, index) => (
-              <div
-                key={index}
-                className={`mb-3 flex w-full items-end gap-2 ${
-                  message.role === "user"
-                    ? "justify-end"
-                    : "justify-start"
-                }`}
-              >
-                {/* AI Avatar */}
-                {message.role === "assistant" && (
-                  <div className="mb-1 shrink-0">
-                    <BotLogo size={27} />
-                  </div>
-                )}
+            {messages.map((message, index) => {
+              const isUser = message.role === "user";
 
-                {/* Message Bubble */}
+              return (
                 <div
-                  className={`max-w-[76%] whitespace-pre-wrap break-words rounded-[17px] px-3.5 py-2.5 text-[12px] leading-[1.8] shadow-lg ${
-                    message.role === "user"
-                      ? "rounded-br-[5px] border border-cyan-200/20 bg-gradient-to-br from-[#0879db] to-[#1554c0] text-white shadow-blue-950/30"
-                      : "rounded-bl-[5px] border border-violet-300/15 bg-gradient-to-br from-[#263252] to-[#282344] text-slate-100 shadow-black/20"
-                  }`}
+                  key={index}
+                  style={{
+                    ...messageRowStyle,
+                    justifyContent: isUser ? "flex-end" : "flex-start",
+                  }}
                 >
-                  {message.content}
+                  {!isUser && (
+                    <div style={{ flex: "0 0 32px", width: "32px" }}>
+                      <BotLogo size={29} />
+                    </div>
+                  )}
 
-                  {message.role === "assistant" &&
-                    index === messages.length - 1 &&
-                    isTypingMessage && (
-                      <span className="ml-1 inline-block h-3 w-1 animate-pulse rounded-full bg-cyan-300" />
-                    )}
-                </div>
-
-                {/* Customer Avatar */}
-                {message.role === "user" && (
-                  <img
-                    src={userAvatar || GUEST_AVATAR}
-                    alt={isGuest ? "Guest customer" : "Your profile"}
-                    referrerPolicy="no-referrer"
-                    onError={(event) => {
-                      if (event.currentTarget.src !== GUEST_AVATAR) {
-                        event.currentTarget.src = GUEST_AVATAR;
-                      }
+                  <div
+                    style={{
+                      ...bubbleStyle,
+                      background: isUser
+                        ? "linear-gradient(135deg,#0879db,#1554c0)"
+                        : "linear-gradient(135deg,#263252,#282344)",
+                      border: isUser
+                        ? "1px solid rgba(103,232,249,0.25)"
+                        : "1px solid rgba(196,181,253,0.18)",
+                      borderBottomRightRadius: isUser ? "5px" : "16px",
+                      borderBottomLeftRadius: isUser ? "16px" : "5px",
+                      boxShadow: "0 5px 15px rgba(0,0,0,0.16)",
                     }}
-                    className="mb-1 h-8 w-8 shrink-0 rounded-full border border-cyan-300/30 bg-[#1c2942] object-cover shadow-[0_0_12px_rgba(34,211,238,0.12)]"
-                  />
-                )}
-              </div>
-            ))}
+                  >
+                    {message.content}
 
-            {/* AI Typing Indicator */}
+                    {!isUser &&
+                      index === messages.length - 1 &&
+                      isTypingMessage && (
+                        <span className="ml-1 inline-block h-3 w-1 animate-pulse rounded-full bg-cyan-300" />
+                      )}
+                  </div>
+
+                  {isUser && (
+                    <img
+                      src={userAvatar || GUEST_AVATAR}
+                      alt={isGuest ? "Guest customer" : "Your profile"}
+                      referrerPolicy="no-referrer"
+                      onError={(event) => {
+                        if (event.currentTarget.src !== GUEST_AVATAR) {
+                          event.currentTarget.src = GUEST_AVATAR;
+                        }
+                      }}
+                      style={avatarStyle}
+                    />
+                  )}
+                </div>
+              );
+            })}
+
             {(loading || isTyping) && (
-              <div className="mb-3 flex items-end gap-2">
-                <BotLogo size={27} />
-
+              <div style={{ ...messageRowStyle, justifyContent: "flex-start" }}>
+                <BotLogo size={29} />
                 <div className="flex items-center gap-1.5 rounded-2xl border border-violet-300/15 bg-[#263252] px-4 py-3">
                   <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-cyan-300" />
                   <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-violet-300 [animation-delay:150ms]" />
@@ -555,7 +557,6 @@ export default function Chatbot() {
               </div>
             )}
 
-            {/* Suggested Questions */}
             {messages.length === 1 &&
               !loading &&
               !isTyping &&
@@ -574,35 +575,25 @@ export default function Chatbot() {
                       className="flex min-h-10 w-full items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-left text-[11px] text-slate-200 transition hover:border-cyan-300/30 hover:bg-cyan-300/[0.07] disabled:opacity-50"
                     >
                       <span className="text-sm">{question.icon}</span>
-
-                      <span className="min-w-0 flex-1">
-                        {question.text}
-                      </span>
-
+                      <span className="min-w-0 flex-1">{question.text}</span>
                       <span className="text-cyan-300">›</span>
                     </button>
                   ))}
                 </div>
               )}
 
-            <div ref={messagesEndRef} className="h-1 w-full shrink-0" />
+            <div ref={messagesEndRef} style={{ height: "1px", width: "100%" }} />
           </div>
 
-          {/* Message Input */}
+          {/* Input */}
           <form
             onSubmit={handleSubmit}
             className="relative z-20 m-0 flex w-full shrink-0 items-center gap-2 border-t border-white/10 bg-[#111a2e] p-3"
-            style={{
-              boxSizing: "border-box",
-              minHeight: "68px",
-            }}
+            style={{ minHeight: "68px", boxSizing: "border-box" }}
           >
             <div
-              className="flex h-[46px] min-w-0 flex-1 items-center rounded-full border border-white/10 bg-[#1c2942] transition focus-within:border-cyan-400/60 focus-within:shadow-[0_0_15px_rgba(34,211,238,0.08)]"
+              className="flex h-[46px] min-w-0 flex-1 items-center rounded-full border border-white/10 bg-[#1c2942] transition focus-within:border-cyan-400/60"
               style={{
-                width: "0",
-                flexBasis: "0%",
-                flexGrow: 1,
                 paddingLeft: "16px",
                 paddingRight: "5px",
                 boxSizing: "border-box",
@@ -615,28 +606,17 @@ export default function Chatbot() {
                 onChange={(event) => setInput(event.target.value)}
                 placeholder="Type your question..."
                 disabled={loading || isTypingMessage || isTyping}
-                className="!m-0 !h-full !w-full !min-w-0 !flex-1 !border-0 !bg-transparent !p-0 !text-[12px] !text-white !outline-none !ring-0 placeholder:!text-slate-500 dark:!text-white"
-                style={{
-                  display: "block",
-                  boxSizing: "border-box",
-                  padding: "0",
-                  margin: "0",
-                  minWidth: "0",
-                  width: "100%",
-                  flex: "1 1 0%",
-                }}
+                className="!m-0 !h-full !w-full !min-w-0 !flex-1 !border-0 !bg-transparent !p-0 !text-[12px] !text-white !outline-none !ring-0 placeholder:!text-slate-500"
+                style={{ boxSizing: "border-box" }}
               />
 
-              {/* Emoji Picker */}
               <div className="relative ml-1 shrink-0">
                 <button
                   type="button"
-                  onClick={() =>
-                    setShowEmojiPicker((previous) => !previous)
-                  }
+                  onClick={() => setShowEmojiPicker((previous) => !previous)}
                   disabled={loading || isTypingMessage || isTyping}
                   aria-label="Open emoji picker"
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-lg text-slate-400 transition hover:bg-white/10 hover:text-cyan-300 disabled:opacity-40"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-lg text-slate-400 transition hover:bg-white/10 hover:text-cyan-300"
                 >
                   ☺
                 </button>
@@ -658,14 +638,11 @@ export default function Chatbot() {
               </div>
             </div>
 
-            {/* Send Button */}
             <button
               type="submit"
-              disabled={
-                !input.trim() || loading || isTypingMessage || isTyping
-              }
+              disabled={!input.trim() || loading || isTypingMessage || isTyping}
               aria-label="Send message"
-              className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full border border-cyan-300/20 bg-gradient-to-br from-[#168de5] to-[#5651cf] text-lg text-white shadow-[0_4px_18px_rgba(37,99,235,0.25)] transition hover:scale-105 hover:shadow-[0_0_20px_rgba(59,130,246,0.3)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full border border-cyan-300/20 bg-gradient-to-br from-[#168de5] to-[#5651cf] text-lg text-white shadow-lg transition hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
             >
               ➤
             </button>
