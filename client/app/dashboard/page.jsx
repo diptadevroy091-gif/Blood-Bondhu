@@ -15,6 +15,7 @@ export default function Dashboard() {
   const [user, setUser] = useState(null);
   const [requests, setRequests] = useState([]);
   const [adminData, setAdminData] = useState(null);
+  const [totalFunding, setTotalFunding] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -35,6 +36,10 @@ export default function Dashboard() {
         fetchAdminOverview(token);
       } else {
         fetchRequests(token);
+
+        if (parsedUser.role === "volunteer") {
+          fetchTotalFunding(token);
+        }
       }
     } catch {
       router.replace("/");
@@ -63,6 +68,26 @@ export default function Dashboard() {
       setError(err.message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchTotalFunding = async (token) => {
+    try {
+      const response = await fetch(`${API_URL}/fundings/total`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Could not load total funding.");
+      }
+
+      setTotalFunding(data.totalFunding || 0);
+    } catch (err) {
+      setError(err.message);
     }
   };
 
@@ -174,6 +199,7 @@ export default function Dashboard() {
     { icon: "↗", number: overview.inProgressRequests ?? 0, label: "In Progress", color: "blue" },
     { icon: "✓", number: overview.completedRequests ?? 0, label: "Completed", color: "green" },
     { icon: "✕", number: overview.canceledRequests ?? 0, label: "Canceled", color: "pink" },
+    { icon: "৳", number: `৳${Number(overview.totalFunding ?? 0).toLocaleString("en-BD")}`, label: "Total Funding", color: "green" },
   ];
 
   return (
@@ -315,6 +341,14 @@ export default function Dashboard() {
                           label="Completed"
                           color="green"
                         />
+                        {role === "volunteer" && (
+                          <StatCard
+                            icon="৳"
+                            number={`৳${Number(totalFunding).toLocaleString("en-BD")}`}
+                            label="Total Funding"
+                            color="green"
+                          />
+                        )}
                       </>
                     )}
                 </section>

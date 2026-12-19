@@ -22,9 +22,7 @@ const createCheckoutSession = async (req, res) => {
 
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
-
       customer_email: user.email,
-
       line_items: [
         {
           price_data: {
@@ -38,13 +36,11 @@ const createCheckoutSession = async (req, res) => {
           quantity: 1,
         },
       ],
-
       metadata: {
         userId: user._id.toString(),
         name: user.name,
         email: user.email,
       },
-
       success_url: `${CLIENT_URL}/dashboard/funding/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${CLIENT_URL}/dashboard/funding?payment=cancelled`,
     });
@@ -135,6 +131,37 @@ const verifyFundingPayment = async (req, res) => {
   }
 };
 
+// Get Total Funding Only
+const getTotalFunding = async (req, res) => {
+  try {
+    const result = await Funding.aggregate([
+      {
+        $match: {
+          paymentStatus: "paid",
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          total: { $sum: "$amount" },
+        },
+      },
+    ]);
+
+    res.status(200).json({
+      success: true,
+      totalFunding: result[0]?.total || 0,
+    });
+  } catch (error) {
+    console.error("Get Total Funding Error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: "Unable to load total funding.",
+    });
+  }
+};
+
 // Get All Funding Records
 const getAllFundings = async (req, res) => {
   try {
@@ -175,4 +202,5 @@ module.exports = {
   createCheckoutSession,
   verifyFundingPayment,
   getAllFundings,
+  getTotalFunding,
 };

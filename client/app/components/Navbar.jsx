@@ -31,8 +31,7 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
     };
   }, [user]);
 
-  const firstName =
-    currentUser?.name?.trim().split(/\s+/)[0] || "User";
+  const firstName = currentUser?.name?.trim().split(/\s+/)[0] || "User";
 
   const handleLogout = () => {
     localStorage.removeItem("bloodbondhu-token");
@@ -51,7 +50,6 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
   return (
     <>
       <header className="bb-navbar-fixed" style={rowStyle}>
-        {/* Logo */}
         <Link
           href="/"
           className="bb-brand-fixed"
@@ -64,19 +62,17 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
           }}
         >
           <span className="bb-brand-icon-fixed">✚</span>
-
           <span className="bb-brand-text-fixed">
             Blood<span>Bondhu</span>
           </span>
         </Link>
 
-        {/* Navigation */}
         <nav className="bb-navigation-fixed" style={rowStyle}>
           <Link href="/">Home</Link>
+          <Link href="/search">Find Donors</Link>
           <Link href="/donation-requests">Donation Requests</Link>
         </nav>
 
-        {/* Account */}
         <div className="bb-account-fixed" style={rowStyle}>
           {currentUser ? (
             <>
@@ -103,17 +99,12 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
                       : "none",
                   }}
                 >
-                  {!currentUser.avatar &&
-                    firstName.charAt(0).toUpperCase()}
+                  {!currentUser.avatar && firstName.charAt(0).toUpperCase()}
                 </span>
-
                 <span className="bb-name-fixed">{firstName}</span>
               </Link>
 
-              <button
-                onClick={handleLogout}
-                className="bb-signout-fixed"
-              >
+              <button onClick={handleLogout} className="bb-signout-fixed">
                 Sign out
               </button>
             </>
@@ -122,12 +113,11 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
               <button className="login-btn" onClick={onLogin}>
                 Login
               </button>
-
               <button
                 className="primary-btn nav-register"
                 onClick={onRegister}
               >
-                Join as Donor ↗
+                Join as Donor →
               </button>
             </>
           )}
@@ -175,7 +165,7 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
 
         .bb-navigation-fixed {
           justify-content: center;
-          gap: 32px;
+          gap: 28px;
           flex: 1;
         }
 
@@ -185,6 +175,10 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
           font-size: 14px;
           font-weight: 600;
           white-space: nowrap;
+        }
+
+        .bb-navigation-fixed a:hover {
+          color: #c92345;
         }
 
         .bb-account-fixed {
