@@ -1,5 +1,4 @@
 
-/* @import "tailwindcss"; */
 
 /* =========================
    ROOT & GLOBAL
@@ -1232,5 +1231,34 @@ a {
 
   .footer-bottom > * {
     font-size: 10px;
+  }
+}
+/* =========================
+   FORCE ALL TOASTS TOP CENTER
+========================= */
+
+.toast-message,
+.toast-success,
+.toast-error,
+.toast-warning {
+  position: fixed !important;
+  top: 22px !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translateX(-50%) !important;
+  z-index: 99999 !important;
+  margin: 0 !important;
+}
+
+@media (max-width: 480px) {
+  .toast-message,
+  .toast-success,
+  .toast-error,
+  .toast-warning {
+    top: 14px !important;
+    width: calc(100% - 30px) !important;
+    min-width: 0 !important;
+    max-width: 420px !important;
   }
 }

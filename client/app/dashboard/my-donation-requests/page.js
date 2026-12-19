@@ -33,7 +33,6 @@ export default function MyDonationRequestsPage() {
   const [modalType, setModalType] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // District and Upazila data
   const [districts, setDistricts] = useState([]);
   const [upazilas, setUpazilas] = useState([]);
   const [loadingLocations, setLoadingLocations] = useState(true);
@@ -50,7 +49,6 @@ export default function MyDonationRequestsPage() {
     requestMessage: "",
   });
 
-  // Authentication
   useEffect(() => {
     const token = localStorage.getItem("bloodbondhu-token");
     const savedUser = localStorage.getItem("bloodbondhu-user");
@@ -67,7 +65,20 @@ export default function MyDonationRequestsPage() {
     }
   }, [router]);
 
-  // Fetch District and Upazila data
+  const showNotice = (message) => {
+    setNotice(message);
+  };
+
+  useEffect(() => {
+    if (!notice) return;
+
+    const timer = window.setTimeout(() => {
+      setNotice("");
+    }, 3500);
+
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
   useEffect(() => {
     const fetchLocations = async () => {
       try {
@@ -112,19 +123,16 @@ export default function MyDonationRequestsPage() {
     fetchLocations();
   }, []);
 
-  // Filter Upazilas according to selected District
-  const filteredUpazilas = upazilas.filter((upazila) => {
-    const selectedDistrict = districts.find(
-      (district) => district.name === form.recipientDistrict
-    );
+  const selectedDistrict = districts.find(
+    (district) => district.name === form.recipientDistrict
+  );
 
-    return (
+  const filteredUpazilas = upazilas.filter(
+    (upazila) =>
       selectedDistrict &&
       String(upazila.district_id) === String(selectedDistrict.id)
-    );
-  });
+  );
 
-  // District change handler
   const handleDistrictChange = (e) => {
     const value = e.target.value;
 
@@ -135,7 +143,6 @@ export default function MyDonationRequestsPage() {
     }));
   };
 
-  // Fetch donation requests
   const fetchRequests = useCallback(async () => {
     const token = localStorage.getItem("bloodbondhu-token");
     if (!token) return;
@@ -170,11 +177,6 @@ export default function MyDonationRequestsPage() {
   useEffect(() => {
     if (user) fetchRequests();
   }, [user, fetchRequests]);
-
-  const showNotice = (message) => {
-    setNotice(message);
-    window.setTimeout(() => setNotice(""), 3500);
-  };
 
   const formatDate = (date) => {
     if (!date) return "—";
@@ -259,12 +261,6 @@ export default function MyDonationRequestsPage() {
   };
 
   const deleteRequest = async (request) => {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete the request for ${request.recipientName}?`
-    );
-
-    if (!confirmed) return;
-
     try {
       const token = localStorage.getItem("bloodbondhu-token");
 
@@ -284,15 +280,16 @@ export default function MyDonationRequestsPage() {
         throw new Error(data.message || "Delete failed.");
       }
 
-      await fetchRequests();
-      showNotice("Request deleted successfully.");
+      setRequests((previous) =>
+        previous.filter((item) => item._id !== request._id)
+      );
+
+      showNotice("Donation request deleted successfully!");
     } catch (err) {
-      showNotice(err.message);
+      showNotice(err.message || "Failed to delete donation request.");
     }
   };
 
-  // Done / Cancel: No browser confirmation popup.
-  // Status update হলে website-এর ভিতরে Toast দেখাবে।
   const changeStatus = async (request, status) => {
     try {
       const token = localStorage.getItem("bloodbondhu-token");
@@ -770,7 +767,15 @@ export default function MyDonationRequestsPage() {
       {notice && (
         <div className="notice-toast" role="status">
           <span className="toast-icon">✓</span>
-          {notice}
+          <span>{notice}</span>
+          <button
+            type="button"
+            className="toast-close"
+            onClick={() => setNotice("")}
+            aria-label="Close notification"
+          >
+            ×
+          </button>
         </div>
       )}
 
@@ -855,7 +860,6 @@ export default function MyDonationRequestsPage() {
                     </select>
                   </label>
 
-                  {/* District Dropdown */}
                   <label>
                     District
                     <select
@@ -870,7 +874,6 @@ export default function MyDonationRequestsPage() {
                           : "Select District"}
                       </option>
 
-                      {/* Keep existing district value if not found in dataset */}
                       {form.recipientDistrict &&
                         !districts.some(
                           (district) =>
@@ -889,7 +892,6 @@ export default function MyDonationRequestsPage() {
                     </select>
                   </label>
 
-                  {/* Upazila Dropdown */}
                   <label>
                     Upazila
                     <select
@@ -911,7 +913,6 @@ export default function MyDonationRequestsPage() {
                             : "Select Upazila"}
                       </option>
 
-                      {/* Keep existing Upazila value if not in dataset */}
                       {form.recipientUpazila &&
                         !filteredUpazilas.some(
                           (upazila) =>
@@ -1294,29 +1295,12 @@ export default function MyDonationRequestsPage() {
           text-align: left;
         }
 
-        .recipient-col {
-          width: 19%;
-        }
-
-        .location-col {
-          width: 17%;
-        }
-
-        .blood-col {
-          width: 8%;
-        }
-
-        .date-col {
-          width: 14%;
-        }
-
-        .status-col {
-          width: 13%;
-        }
-
-        .actions-col {
-          width: 29%;
-        }
+        .recipient-col { width: 19%; }
+        .location-col { width: 17%; }
+        .blood-col { width: 8%; }
+        .date-col { width: 14%; }
+        .status-col { width: 13%; }
+        .actions-col { width: 29%; }
 
         .requests-table th {
           background: #faf9f8;
@@ -1421,22 +1405,11 @@ export default function MyDonationRequestsPage() {
           font-weight: 700;
         }
 
-        .action-view {
-          color: #777;
-        }
-
-        .action-edit {
-          color: #6384ae;
-        }
-
+        .action-view { color: #777; }
+        .action-edit { color: #6384ae; }
         .action-delete,
-        .action-cancel {
-          color: #b44d4d;
-        }
-
-        .action-done {
-          color: #438a60;
-        }
+        .action-cancel { color: #b44d4d; }
+        .action-done { color: #438a60; }
 
         .action-buttons button:hover {
           text-decoration: underline;
@@ -1489,9 +1462,7 @@ export default function MyDonationRequestsPage() {
           font-size: 13px;
         }
 
-        .quick-actions a span {
-          color: #bd4947;
-        }
+        .quick-actions a span { color: #bd4947; }
 
         .error-message {
           background: #fff0ef;
@@ -1502,22 +1473,28 @@ export default function MyDonationRequestsPage() {
           font-size: 13px;
         }
 
+        /* Toast: Always Top Center */
         .notice-toast {
-          position: fixed;
-          right: 25px;
-          top: 90px;
-          z-index: 5000;
+          position: fixed !important;
+          top: 22px !important;
+          left: 50% !important;
+          right: auto !important;
+          bottom: auto !important;
+          transform: translateX(-50%) !important;
+          z-index: 99999 !important;
           background: #292929;
           color: white;
-          border-radius: 9px;
-          padding: 14px 20px;
+          border-radius: 10px;
+          padding: 14px 18px;
           font-size: 13px;
-          box-shadow: 0 8px 30px #0002;
-          max-width: calc(100vw - 40px);
+          box-shadow: 0 8px 30px #0003;
+          width: max-content;
+          min-width: 260px;
+          max-width: calc(100vw - 30px);
           display: flex;
           align-items: center;
           gap: 10px;
-          animation: toast-slide-in 0.25s ease-out;
+          animation: toast-center-in 0.25s ease-out;
         }
 
         .toast-icon {
@@ -1532,14 +1509,24 @@ export default function MyDonationRequestsPage() {
           font-weight: 800;
         }
 
-        @keyframes toast-slide-in {
+        .toast-close {
+          margin-left: auto;
+          border: 0;
+          background: transparent;
+          color: white;
+          font-size: 21px;
+          cursor: pointer;
+          line-height: 1;
+        }
+
+        @keyframes toast-center-in {
           from {
             opacity: 0;
-            transform: translateY(-10px);
+            transform: translate(-50%, -12px);
           }
           to {
             opacity: 1;
-            transform: translateY(0);
+            transform: translate(-50%, 0);
           }
         }
 
@@ -1658,9 +1645,7 @@ export default function MyDonationRequestsPage() {
           cursor: not-allowed;
         }
 
-        .save-btn {
-          align-self: flex-end;
-        }
+        .save-btn { align-self: flex-end; }
 
         .save-btn:disabled {
           opacity: 0.6;
@@ -1674,14 +1659,10 @@ export default function MyDonationRequestsPage() {
           color: #888;
         }
 
-        .mobile-request-list {
-          display: none;
-        }
+        .mobile-request-list { display: none; }
 
         @media (min-width: 1200px) {
-          .quick-actions {
-            display: none;
-          }
+          .quick-actions { display: none; }
         }
 
         @media (max-width: 1100px) {
@@ -1690,13 +1671,8 @@ export default function MyDonationRequestsPage() {
             flex-basis: 235px;
           }
 
-          .page-content {
-            padding: 25px 20px;
-          }
-
-          .requests-panel {
-            padding: 18px;
-          }
+          .page-content { padding: 25px 20px; }
+          .requests-panel { padding: 18px; }
 
           .requests-table th,
           .requests-table td {
@@ -1704,19 +1680,12 @@ export default function MyDonationRequestsPage() {
             padding-right: 6px;
           }
 
-          .action-buttons {
-            gap: 6px;
-          }
-
-          .action-buttons button {
-            font-size: 9px;
-          }
+          .action-buttons { gap: 6px; }
+          .action-buttons button { font-size: 9px; }
         }
 
         @media (max-width: 800px) {
-          .dashboard-layout {
-            flex-direction: column;
-          }
+          .dashboard-layout { flex-direction: column; }
 
           .dashboard-sidebar {
             width: 100%;
@@ -1728,9 +1697,7 @@ export default function MyDonationRequestsPage() {
 
           .sidebar-brand,
           .sidebar-label,
-          .sidebar-user {
-            display: none;
-          }
+          .sidebar-user { display: none; }
 
           .sidebar-nav {
             display: grid;
@@ -1744,27 +1711,21 @@ export default function MyDonationRequestsPage() {
             gap: 8px;
           }
 
-          .dashboard-main {
-            width: 100%;
-          }
+          .dashboard-main { width: 100%; }
 
           .workspace-bar {
             height: 55px;
             padding: 0 15px;
           }
 
-          .page-content {
-            padding: 20px 14px;
-          }
+          .page-content { padding: 20px 14px; }
 
           .summary-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 10px;
           }
 
-          .desktop-table {
-            display: none;
-          }
+          .desktop-table { display: none; }
 
           .mobile-request-list {
             display: flex;
@@ -1786,14 +1747,10 @@ export default function MyDonationRequestsPage() {
             gap: 10px;
           }
 
-          .request-card-top > div {
-            min-width: 0;
-          }
+          .request-card-top > div { min-width: 0; }
 
           .request-card-top strong,
-          .request-card-top > div > span {
-            display: block;
-          }
+          .request-card-top > div > span { display: block; }
 
           .request-card-top strong {
             font-size: 13px;
@@ -1822,9 +1779,7 @@ export default function MyDonationRequestsPage() {
           }
 
           .request-card-info span,
-          .request-card-info strong {
-            display: block;
-          }
+          .request-card-info strong { display: block; }
 
           .request-card-info span {
             color: #999;
@@ -1838,17 +1793,9 @@ export default function MyDonationRequestsPage() {
             overflow-wrap: anywhere;
           }
 
-          .request-card-bottom {
-            flex-wrap: wrap;
-          }
-
-          .action-buttons {
-            gap: 12px;
-          }
-
-          .action-buttons button {
-            font-size: 11px;
-          }
+          .request-card-bottom { flex-wrap: wrap; }
+          .action-buttons { gap: 12px; }
+          .action-buttons button { font-size: 11px; }
         }
 
         @media (max-width: 500px) {
@@ -1857,25 +1804,20 @@ export default function MyDonationRequestsPage() {
             flex-direction: column;
           }
 
-          .panel-heading h2 {
-            font-size: 17px;
-          }
-
-          .requests-panel {
-            padding: 14px;
-          }
+          .panel-heading h2 { font-size: 17px; }
+          .requests-panel { padding: 14px; }
 
           .details-grid,
-          .form-grid {
-            grid-template-columns: 1fr;
-          }
+          .form-grid { grid-template-columns: 1fr; }
 
-          .request-modal {
-            padding: 20px;
-          }
+          .request-modal { padding: 20px; }
 
-          .environment {
-            display: none;
+          .environment { display: none; }
+
+          .notice-toast {
+            top: 14px !important;
+            width: calc(100% - 30px);
+            min-width: 0;
           }
         }
       `}</style>

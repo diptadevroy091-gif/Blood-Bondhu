@@ -9,6 +9,12 @@ import Footer from "../../../../components/Footer";
 
 const API_URL = "http://localhost:5000/api";
 
+const DISTRICT_URL =
+  "https://raw.githubusercontent.com/nuhil/bangladesh-geocode/master/districts/districts.json";
+
+const UPAZILA_URL =
+  "https://raw.githubusercontent.com/nuhil/bangladesh-geocode/master/upazilas/upazilas.json";
+
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
 const initialForm = {
@@ -42,6 +48,14 @@ const labelStyle = {
   color: "#414957",
 };
 
+function getTableData(json, tableName) {
+  return (
+    json.find(
+      (item) => item.type === "table" && item.name === tableName
+    )?.data || []
+  );
+}
+
 export default function EditDonationRequest() {
   const params = useParams();
   const router = useRouter();
@@ -54,6 +68,57 @@ export default function EditDonationRequest() {
   const [success, setSuccess] = useState("");
   const [user, setUser] = useState(null);
 
+  const [districts, setDistricts] = useState([]);
+  const [upazilas, setUpazilas] = useState([]);
+  const [loadingLocations, setLoadingLocations] = useState(true);
+  const [locationError, setLocationError] = useState("");
+
+  // Load Bangladesh District and Upazila data
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadLocations() {
+      try {
+        setLoadingLocations(true);
+        setLocationError("");
+
+        const [districtResponse, upazilaResponse] = await Promise.all([
+          fetch(DISTRICT_URL),
+          fetch(UPAZILA_URL),
+        ]);
+
+        if (!districtResponse.ok || !upazilaResponse.ok) {
+          throw new Error("Location data could not be loaded.");
+        }
+
+        const districtJson = await districtResponse.json();
+        const upazilaJson = await upazilaResponse.json();
+
+        if (!isMounted) return;
+
+        setDistricts(getTableData(districtJson, "districts"));
+        setUpazilas(getTableData(upazilaJson, "upazilas"));
+      } catch {
+        if (isMounted) {
+          setLocationError(
+            "District and Upazila data could not be loaded. Please refresh."
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setLoadingLocations(false);
+        }
+      }
+    }
+
+    loadLocations();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Load donation request
   useEffect(() => {
     const loadRequest = async () => {
       try {
@@ -86,10 +151,14 @@ export default function EditDonationRequest() {
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(data.message || "Failed to load donation requests.");
+          throw new Error(
+            data.message || "Failed to load donation requests."
+          );
         }
 
-        const request = data.requests?.find((item) => item._id === id);
+        const request = data.requests?.find(
+          (item) => item._id === id
+        );
 
         if (!request) {
           throw new Error("Donation request not found.");
@@ -118,11 +187,59 @@ export default function EditDonationRequest() {
     if (id) loadRequest();
   }, [id, router]);
 
+  // Find selected district by its saved name
+  const selectedDistrict = districts.find(
+    (district) =>
+      district.name?.toLowerCase() ===
+      form.recipientDistrict.trim().toLowerCase()
+  );
+
+  // Show only Upazilas belonging to selected District
+  const filteredUpazilas = upazilas.filter(
+    (upazila) =>
+      selectedDistrict &&
+      String(upazila.district_id) === String(selectedDistrict.id)
+  );
+
+  // Find selected Upazila by its saved name
+  const selectedUpazila = filteredUpazilas.find(
+    (upazila) =>
+      upazila.name?.toLowerCase() ===
+      form.recipientUpazila.trim().toLowerCase()
+  );
+
   const handleChange = (e) => {
     const { name, value } = e.target;
+
     setForm((previous) => ({
       ...previous,
       [name]: value,
+    }));
+  };
+
+  // District change resets Upazila
+  const handleDistrictChange = (e) => {
+    const districtId = e.target.value;
+
+    const district = districts.find(
+      (item) => String(item.id) === districtId
+    );
+
+    setForm((previous) => ({
+      ...previous,
+      recipientDistrict: district?.name || "",
+      recipientUpazila: "",
+    }));
+  };
+
+  const handleUpazilaChange = (e) => {
+    const upazila = filteredUpazilas.find(
+      (item) => String(item.id) === e.target.value
+    );
+
+    setForm((previous) => ({
+      ...previous,
+      recipientUpazila: upazila?.name || "",
     }));
   };
 
@@ -135,6 +252,11 @@ export default function EditDonationRequest() {
 
     if (!token) {
       router.replace("/");
+      return;
+    }
+
+    if (!form.recipientDistrict || !form.recipientUpazila) {
+      setError("Please select Recipient District and Upazila.");
       return;
     }
 
@@ -156,7 +278,9 @@ export default function EditDonationRequest() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || "Failed to update donation request.");
+        throw new Error(
+          data.message || "Failed to update donation request."
+        );
       }
 
       setSuccess("Donation request updated successfully!");
@@ -229,7 +353,13 @@ export default function EditDonationRequest() {
                   {user?.name || "Admin"}
                 </h3>
 
-                <p style={{ fontSize: "12px", color: "#89919d", marginTop: "4px" }}>
+                <p
+                  style={{
+                    fontSize: "12px",
+                    color: "#89919d",
+                    marginTop: "4px",
+                  }}
+                >
                   Administrator
                 </p>
               </div>
@@ -258,9 +388,13 @@ export default function EditDonationRequest() {
                       borderRadius: "8px",
                       textDecoration: "none",
                       color:
-                        label === "All Donation Requests" ? "#c92345" : "#596170",
+                        label === "All Donation Requests"
+                          ? "#c92345"
+                          : "#596170",
                       background:
-                        label === "All Donation Requests" ? "#fff0f2" : "transparent",
+                        label === "All Donation Requests"
+                          ? "#fff0f2"
+                          : "transparent",
                       fontSize: "13px",
                       fontWeight:
                         label === "All Donation Requests" ? "700" : "500",
@@ -303,10 +437,18 @@ export default function EditDonationRequest() {
                   >
                     ADMIN MANAGEMENT
                   </p>
+
                   <h1 style={{ fontSize: "23px", fontWeight: "800" }}>
                     Edit Donation Request
                   </h1>
-                  <p style={{ color: "#89919d", fontSize: "13px", marginTop: "6px" }}>
+
+                  <p
+                    style={{
+                      color: "#89919d",
+                      fontSize: "13px",
+                      marginTop: "6px",
+                    }}
+                  >
                     Update the donation request information.
                   </p>
                 </div>
@@ -328,7 +470,13 @@ export default function EditDonationRequest() {
               </div>
 
               {loading ? (
-                <p style={{ padding: "35px 0", textAlign: "center", color: "#777" }}>
+                <p
+                  style={{
+                    padding: "35px 0",
+                    textAlign: "center",
+                    color: "#777",
+                  }}
+                >
                   Loading donation request...
                 </p>
               ) : error && !form.recipientName ? (
@@ -375,6 +523,21 @@ export default function EditDonationRequest() {
                     </div>
                   )}
 
+                  {locationError && (
+                    <div
+                      style={{
+                        background: "#fff7e8",
+                        color: "#9a6500",
+                        padding: "12px",
+                        borderRadius: "8px",
+                        marginBottom: "18px",
+                        fontSize: "13px",
+                      }}
+                    >
+                      {locationError}
+                    </div>
+                  )}
+
                   <div
                     style={{
                       display: "grid",
@@ -411,26 +574,68 @@ export default function EditDonationRequest() {
                       </select>
                     </div>
 
+                    {/* District Dropdown */}
                     <div>
                       <label style={labelStyle}>Recipient District</label>
-                      <input
-                        name="recipientDistrict"
-                        value={form.recipientDistrict}
-                        onChange={handleChange}
+                      <select
+                        value={selectedDistrict ? String(selectedDistrict.id) : ""}
+                        onChange={handleDistrictChange}
                         required
+                        disabled={loadingLocations || districts.length === 0}
                         style={inputStyle}
-                      />
+                      >
+                        <option value="">
+                          {loadingLocations
+                            ? "Loading districts..."
+                            : "Select District"}
+                        </option>
+
+                        {form.recipientDistrict && !selectedDistrict && (
+                          <option value="" disabled>
+                            {form.recipientDistrict}
+                          </option>
+                        )}
+
+                        {districts.map((district) => (
+                          <option key={district.id} value={district.id}>
+                            {district.name}
+                          </option>
+                        ))}
+                      </select>
                     </div>
 
+                    {/* Upazila Dropdown */}
                     <div>
                       <label style={labelStyle}>Recipient Upazila</label>
-                      <input
-                        name="recipientUpazila"
-                        value={form.recipientUpazila}
-                        onChange={handleChange}
+                      <select
+                        value={selectedUpazila ? String(selectedUpazila.id) : ""}
+                        onChange={handleUpazilaChange}
                         required
+                        disabled={
+                          loadingLocations ||
+                          !selectedDistrict ||
+                          filteredUpazilas.length === 0
+                        }
                         style={inputStyle}
-                      />
+                      >
+                        <option value="">
+                          {!selectedDistrict
+                            ? "Select District First"
+                            : "Select Upazila"}
+                        </option>
+
+                        {form.recipientUpazila && !selectedUpazila && (
+                          <option value="" disabled>
+                            {form.recipientUpazila}
+                          </option>
+                        )}
+
+                        {filteredUpazilas.map((upazila) => (
+                          <option key={upazila.id} value={upazila.id}>
+                            {upazila.name}
+                          </option>
+                        ))}
+                      </select>
                     </div>
 
                     <div>
@@ -522,16 +727,20 @@ export default function EditDonationRequest() {
 
                     <button
                       type="submit"
-                      disabled={saving}
+                      disabled={saving || loadingLocations}
                       style={{
                         padding: "12px 23px",
                         border: "none",
                         borderRadius: "8px",
-                        background: saving ? "#d88b9a" : "#c92345",
+                        background:
+                          saving || loadingLocations ? "#d88b9a" : "#c92345",
                         color: "#fff",
                         fontSize: "13px",
                         fontWeight: "700",
-                        cursor: saving ? "not-allowed" : "pointer",
+                        cursor:
+                          saving || loadingLocations
+                            ? "not-allowed"
+                            : "pointer",
                       }}
                     >
                       {saving ? "Updating..." : "Update Donation Request"}
