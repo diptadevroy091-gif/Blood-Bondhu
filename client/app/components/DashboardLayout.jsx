@@ -13,20 +13,32 @@ export default function DashboardLayout({ children, title = "Overview" }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    const savedUser = localStorage.getItem("bloodbondhu-user");
-    const token = localStorage.getItem("bloodbondhu-token");
+    const loadUser = () => {
+      const savedUser = localStorage.getItem("bloodbondhu-user");
+      const token = localStorage.getItem("bloodbondhu-token");
 
-    if (!token || !savedUser) {
-      router.replace("/");
-      return;
-    }
+      if (!token || !savedUser) {
+        router.replace("/");
+        return;
+      }
 
-    try {
-      setUser(JSON.parse(savedUser));
-    } catch {
-      localStorage.removeItem("bloodbondhu-user");
-      router.replace("/");
-    }
+      try {
+        setUser(JSON.parse(savedUser));
+      } catch {
+        localStorage.removeItem("bloodbondhu-user");
+        router.replace("/");
+      }
+    };
+
+    loadUser();
+
+    window.addEventListener("storage", loadUser);
+    window.addEventListener("focus", loadUser);
+
+    return () => {
+      window.removeEventListener("storage", loadUser);
+      window.removeEventListener("focus", loadUser);
+    };
   }, [router]);
 
   const role = user?.role || "donor";
@@ -53,21 +65,29 @@ export default function DashboardLayout({ children, title = "Overview" }) {
   const logout = () => {
     localStorage.removeItem("bloodbondhu-token");
     localStorage.removeItem("bloodbondhu-user");
+
+    window.dispatchEvent(new Event("bloodbondhu:logout"));
+
     router.replace("/");
     router.refresh();
   };
 
-  const shortName = user?.name?.trim().split(/\s+/)[0] || "User";
+  const displayName =
+    user?.name ||
+    user?.displayName ||
+    user?.username ||
+    user?.email?.split("@")[0] ||
+    "User";
 
-  const initials = user?.name
-    ? user.name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((part) => part[0])
-        .join("")
-        .toUpperCase()
-    : "U";
+  const shortName = displayName.trim().split(/\s+/)[0] || "User";
+
+  const initials = displayName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
 
   if (!user) {
     return (
@@ -98,7 +118,9 @@ export default function DashboardLayout({ children, title = "Overview" }) {
           }
 
           @keyframes spin {
-            to { transform: rotate(360deg); }
+            to {
+              transform: rotate(360deg);
+            }
           }
         `}</style>
       </div>
@@ -128,17 +150,50 @@ export default function DashboardLayout({ children, title = "Overview" }) {
             Dashboard <span>↗</span>
           </Link>
 
-          <Link href="/dashboard/profile" className="top-user-profile">
+          <Link
+            href="/dashboard/profile"
+            className="top-user-profile"
+            style={{
+              display: "inline-flex",
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "9px",
+              width: "max-content",
+              minWidth: "max-content",
+              flexShrink: 0,
+              whiteSpace: "nowrap",
+              overflow: "visible",
+              textDecoration: "none",
+            }}
+          >
             {user.avatar ? (
               <img src={user.avatar} alt={shortName} />
             ) : (
               <span className="avatar-fallback">{initials}</span>
             )}
 
-            <span>{shortName}</span>
+            <strong
+              style={{
+                display: "inline-block",
+                visibility: "visible",
+                opacity: 1,
+                color: "#333",
+                fontSize: "13px",
+                fontWeight: 700,
+                lineHeight: "1.3",
+                whiteSpace: "nowrap",
+                flexShrink: 0,
+                width: "auto",
+                minWidth: "max-content",
+                overflow: "visible",
+              }}
+            >
+              {shortName}
+            </strong>
           </Link>
 
-          <button className="top-logout" onClick={logout}>
+          <button className="top-logout" onClick={logout} type="button">
             Sign out
           </button>
         </div>
@@ -147,6 +202,7 @@ export default function DashboardLayout({ children, title = "Overview" }) {
           className="mobile-menu-toggle"
           onClick={() => setMenuOpen(!menuOpen)}
           aria-label="Toggle dashboard menu"
+          type="button"
         >
           {menuOpen ? "✕" : "☰"}
         </button>
@@ -191,12 +247,14 @@ export default function DashboardLayout({ children, title = "Overview" }) {
               )}
 
               <div className="sidebar-user-info">
-                <strong>{user.name}</strong>
-                <span>{role.charAt(0).toUpperCase() + role.slice(1)}</span>
+                <strong>{displayName}</strong>
+                <span>
+                  {role.charAt(0).toUpperCase() + role.slice(1)}
+                </span>
               </div>
             </div>
 
-            <button className="sidebar-logout" onClick={logout}>
+            <button className="sidebar-logout" onClick={logout} type="button">
               <span>↪</span> Sign out
             </button>
           </div>
@@ -217,13 +275,10 @@ export default function DashboardLayout({ children, title = "Overview" }) {
             </div>
           </div>
 
-          <div className="dashboard-content">
-            {children}
-          </div>
+          <div className="dashboard-content">{children}</div>
         </main>
       </div>
 
-      {/* Layout Styles */}
       <style jsx>{`
         * {
           box-sizing: border-box;
@@ -237,12 +292,12 @@ export default function DashboardLayout({ children, title = "Overview" }) {
         }
 
         .dashboard-topbar {
-          height: 78px;
+          min-height: 78px;
           padding: 0 3%;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 25px;
+          gap: 20px;
           background: #fff;
           border-bottom: 1px solid #eeeeef;
           position: sticky;
@@ -251,7 +306,7 @@ export default function DashboardLayout({ children, title = "Overview" }) {
         }
 
         .dashboard-brand {
-          display: flex;
+          display: inline-flex;
           align-items: center;
           gap: 11px;
           color: #202020;
@@ -259,14 +314,16 @@ export default function DashboardLayout({ children, title = "Overview" }) {
           font-weight: 850;
           text-decoration: none;
           white-space: nowrap;
+          flex-shrink: 0;
         }
 
         .brand-symbol {
           width: 43px;
           height: 43px;
-          display: flex;
+          display: inline-flex;
           align-items: center;
           justify-content: center;
+          flex-shrink: 0;
           border-radius: 13px;
           background: #c92345;
           color: #fff;
@@ -282,6 +339,7 @@ export default function DashboardLayout({ children, title = "Overview" }) {
           align-items: center;
           justify-content: center;
           gap: clamp(15px, 2.5vw, 38px);
+          min-width: 0;
         }
 
         .topbar-links a {
@@ -289,8 +347,8 @@ export default function DashboardLayout({ children, title = "Overview" }) {
           font-size: 13px;
           font-weight: 600;
           text-decoration: none;
-          transition: color 0.2s;
           white-space: nowrap;
+          transition: color 0.2s;
         }
 
         .topbar-links a:hover,
@@ -298,13 +356,25 @@ export default function DashboardLayout({ children, title = "Overview" }) {
           color: #c92345;
         }
 
+        /* Account section: dashboard, photo, name and sign out */
         .topbar-user {
-          display: flex;
-          align-items: center;
-          gap: 17px;
+          display: inline-flex !important;
+          flex-direction: row !important;
+          align-items: center !important;
+          justify-content: flex-end !important;
+          flex-wrap: nowrap !important;
+          gap: 15px !important;
+          flex: 0 0 auto !important;
+          width: max-content !important;
+          min-width: max-content !important;
+          white-space: nowrap !important;
+          overflow: visible !important;
         }
 
         .top-dashboard-link {
+          display: inline-flex !important;
+          align-items: center !important;
+          flex: 0 0 auto !important;
           color: #252525;
           font-size: 13px;
           font-weight: 750;
@@ -317,34 +387,54 @@ export default function DashboardLayout({ children, title = "Overview" }) {
         }
 
         .top-user-profile {
-          display: flex;
-          align-items: center;
-          gap: 9px;
-          color: #333;
-          font-size: 13px;
-          font-weight: 700;
-          text-decoration: none;
-          white-space: nowrap;
+          display: inline-flex !important;
+          flex-direction: row !important;
+          align-items: center !important;
+          justify-content: flex-start !important;
+          flex-wrap: nowrap !important;
+          gap: 9px !important;
+          flex: 0 0 auto !important;
+          width: max-content !important;
+          min-width: max-content !important;
+          white-space: nowrap !important;
+          overflow: visible !important;
+          text-decoration: none !important;
         }
 
         .top-user-profile img,
         .top-user-profile .avatar-fallback {
-          width: 39px;
-          height: 39px;
+          display: inline-flex !important;
+          align-items: center;
+          justify-content: center;
+          width: 39px !important;
+          height: 39px !important;
+          min-width: 39px !important;
+          flex: 0 0 39px !important;
           border-radius: 50%;
           object-fit: cover;
         }
 
+        .top-user-profile strong {
+          display: inline-block !important;
+          visibility: visible !important;
+          opacity: 1 !important;
+          color: #333 !important;
+          font-size: 13px !important;
+          font-weight: 700 !important;
+          white-space: nowrap !important;
+          flex: 0 0 auto !important;
+        }
+
         .avatar-fallback {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
           background: #fce8ec;
           color: #c92345;
           font-weight: 800;
         }
 
         .top-logout {
+          display: inline-flex !important;
+          align-items: center !important;
+          flex: 0 0 auto !important;
           border: 0;
           background: transparent;
           color: #888;
@@ -605,13 +695,22 @@ export default function DashboardLayout({ children, title = "Overview" }) {
           }
 
           .topbar-user {
-            gap: 10px;
+            gap: 9px !important;
+          }
+
+          .top-dashboard-link {
+            font-size: 11px;
+          }
+
+          .top-user-profile strong {
+            font-size: 12px !important;
           }
         }
 
         @media (max-width: 760px) {
           .dashboard-topbar {
             height: 68px;
+            min-height: 68px;
             padding: 0 16px;
             gap: 10px;
           }
@@ -629,17 +728,21 @@ export default function DashboardLayout({ children, title = "Overview" }) {
           .topbar-links,
           .top-dashboard-link,
           .top-logout {
-            display: none;
+            display: none !important;
           }
 
           .topbar-user {
             margin-left: auto;
+            width: auto !important;
+            min-width: 0 !important;
           }
 
           .top-user-profile img,
           .top-user-profile .avatar-fallback {
-            width: 35px;
-            height: 35px;
+            width: 35px !important;
+            height: 35px !important;
+            min-width: 35px !important;
+            flex-basis: 35px !important;
           }
 
           .mobile-menu-toggle {
@@ -688,8 +791,8 @@ export default function DashboardLayout({ children, title = "Overview" }) {
             font-size: 16px;
           }
 
-          .top-user-profile span:not(.avatar-fallback) {
-            display: none;
+          .top-user-profile strong {
+            display: none !important;
           }
 
           .dashboard-user-mini {
