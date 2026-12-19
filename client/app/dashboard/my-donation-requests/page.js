@@ -8,6 +8,12 @@ import Navbar from "../../components/Navbar";
 
 const API_URL = "http://localhost:5000/api";
 
+const DISTRICT_URL =
+  "https://raw.githubusercontent.com/nuhil/bangladesh-geocode/master/districts/districts.json";
+
+const UPAZILA_URL =
+  "https://raw.githubusercontent.com/nuhil/bangladesh-geocode/master/upazilas/upazilas.json";
+
 const statusLabels = {
   pending: "Pending",
   inprogress: "In Progress",
@@ -27,6 +33,11 @@ export default function MyDonationRequestsPage() {
   const [modalType, setModalType] = useState("");
   const [saving, setSaving] = useState(false);
 
+  // District and Upazila data
+  const [districts, setDistricts] = useState([]);
+  const [upazilas, setUpazilas] = useState([]);
+  const [loadingLocations, setLoadingLocations] = useState(true);
+
   const [form, setForm] = useState({
     recipientName: "",
     recipientDistrict: "",
@@ -39,6 +50,7 @@ export default function MyDonationRequestsPage() {
     requestMessage: "",
   });
 
+  // Authentication
   useEffect(() => {
     const token = localStorage.getItem("bloodbondhu-token");
     const savedUser = localStorage.getItem("bloodbondhu-user");
@@ -55,6 +67,75 @@ export default function MyDonationRequestsPage() {
     }
   }, [router]);
 
+  // Fetch District and Upazila data
+  useEffect(() => {
+    const fetchLocations = async () => {
+      try {
+        setLoadingLocations(true);
+
+        const [districtResponse, upazilaResponse] = await Promise.all([
+          fetch(DISTRICT_URL),
+          fetch(UPAZILA_URL),
+        ]);
+
+        if (!districtResponse.ok || !upazilaResponse.ok) {
+          throw new Error("Location data could not be loaded.");
+        }
+
+        const [districtPayload, upazilaPayload] = await Promise.all([
+          districtResponse.json(),
+          upazilaResponse.json(),
+        ]);
+
+        const districtTable = districtPayload.find(
+          (item) => item.type === "table" && item.name === "districts"
+        );
+
+        const upazilaTable = upazilaPayload.find(
+          (item) => item.type === "table" && item.name === "upazilas"
+        );
+
+        if (!districtTable?.data || !upazilaTable?.data) {
+          throw new Error("Invalid location data.");
+        }
+
+        setDistricts(districtTable.data);
+        setUpazilas(upazilaTable.data);
+      } catch (err) {
+        console.error("Location loading error:", err);
+        showNotice("District and Upazila data could not be loaded.");
+      } finally {
+        setLoadingLocations(false);
+      }
+    };
+
+    fetchLocations();
+  }, []);
+
+  // Filter Upazilas according to selected District
+  const filteredUpazilas = upazilas.filter((upazila) => {
+    const selectedDistrict = districts.find(
+      (district) => district.name === form.recipientDistrict
+    );
+
+    return (
+      selectedDistrict &&
+      String(upazila.district_id) === String(selectedDistrict.id)
+    );
+  });
+
+  // District change handler
+  const handleDistrictChange = (e) => {
+    const value = e.target.value;
+
+    setForm((previous) => ({
+      ...previous,
+      recipientDistrict: value,
+      recipientUpazila: "",
+    }));
+  };
+
+  // Fetch donation requests
   const fetchRequests = useCallback(async () => {
     const token = localStorage.getItem("bloodbondhu-token");
     if (!token) return;
@@ -774,23 +855,44 @@ export default function MyDonationRequestsPage() {
                     </select>
                   </label>
 
+                  {/* District Dropdown */}
                   <label>
                     District
-                    <input
+                    <select
                       required
                       value={form.recipientDistrict}
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          recipientDistrict: e.target.value,
-                        })
-                      }
-                    />
+                      onChange={handleDistrictChange}
+                      disabled={loadingLocations}
+                    >
+                      <option value="">
+                        {loadingLocations
+                          ? "Loading districts..."
+                          : "Select District"}
+                      </option>
+
+                      {/* Keep existing district value if not found in dataset */}
+                      {form.recipientDistrict &&
+                        !districts.some(
+                          (district) =>
+                            district.name === form.recipientDistrict
+                        ) && (
+                          <option value={form.recipientDistrict}>
+                            {form.recipientDistrict}
+                          </option>
+                        )}
+
+                      {districts.map((district) => (
+                        <option key={district.id} value={district.name}>
+                          {district.name}
+                        </option>
+                      ))}
+                    </select>
                   </label>
 
+                  {/* Upazila Dropdown */}
                   <label>
                     Upazila
-                    <input
+                    <select
                       required
                       value={form.recipientUpazila}
                       onChange={(e) =>
@@ -799,7 +901,33 @@ export default function MyDonationRequestsPage() {
                           recipientUpazila: e.target.value,
                         })
                       }
-                    />
+                      disabled={!form.recipientDistrict || loadingLocations}
+                    >
+                      <option value="">
+                        {!form.recipientDistrict
+                          ? "Select District First"
+                          : loadingLocations
+                            ? "Loading upazilas..."
+                            : "Select Upazila"}
+                      </option>
+
+                      {/* Keep existing Upazila value if not in dataset */}
+                      {form.recipientUpazila &&
+                        !filteredUpazilas.some(
+                          (upazila) =>
+                            upazila.name === form.recipientUpazila
+                        ) && (
+                          <option value={form.recipientUpazila}>
+                            {form.recipientUpazila}
+                          </option>
+                        )}
+
+                      {filteredUpazilas.map((upazila) => (
+                        <option key={upazila.id} value={upazila.name}>
+                          {upazila.name}
+                        </option>
+                      ))}
+                    </select>
                   </label>
 
                   <label>
@@ -1522,6 +1650,12 @@ export default function MyDonationRequestsPage() {
         .edit-form select:focus,
         .edit-form textarea:focus {
           border-color: #bd4947;
+        }
+
+        .edit-form select:disabled {
+          background: #f7f7f7;
+          color: #999;
+          cursor: not-allowed;
         }
 
         .save-btn {

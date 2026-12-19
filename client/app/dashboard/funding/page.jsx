@@ -325,7 +325,6 @@ export default function FundingPage() {
                     <tr>
                       <th>#</th>
                       <th>User</th>
-                      <th>Email</th>
                       <th>Fund Amount</th>
                       <th>Funding Date</th>
                       <th>Status</th>
@@ -359,10 +358,6 @@ export default function FundingPage() {
                                 "Unknown User"}
                             </strong>
                           </div>
-                        </td>
-
-                        <td>
-                          {fund.email || fund.user?.email || "N/A"}
                         </td>
 
                         <td className="amount-cell">
@@ -682,7 +677,7 @@ export default function FundingPage() {
 
         .funding-table {
           width: 100%;
-          min-width: 750px;
+          min-width: 650px;
           border-collapse: collapse;
           text-align: left;
         }

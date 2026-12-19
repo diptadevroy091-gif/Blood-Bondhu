@@ -18,7 +18,6 @@ export default function Home() {
   const [toast, setToast] = useState(null);
   const [user, setUser] = useState(null);
 
-  // Login করা User-এর তথ্য Load
   useEffect(() => {
     try {
       const savedUser = localStorage.getItem("bloodbondhu-user");
@@ -41,7 +40,32 @@ export default function Home() {
     setModalOpen(true);
   };
 
+  // Register button handler
   const openRegister = () => {
+    const token = localStorage.getItem("bloodbondhu-token");
+    const savedUser = localStorage.getItem("bloodbondhu-user");
+
+    if (token && savedUser) {
+      let currentUser = null;
+
+      try {
+        currentUser = JSON.parse(savedUser);
+      } catch (error) {
+        console.error("User data error:", error);
+      }
+
+      if (currentUser) {
+        setUser(currentUser);
+
+        setToast({
+          message: "You’re already registered with BloodBondhu! ❤️",
+          type: "success",
+        });
+
+        return;
+      }
+    }
+
     setModalMode("register");
     setModalOpen(true);
   };
@@ -52,7 +76,6 @@ export default function Home() {
     );
   };
 
-  // Login / Registration Successful
   const handleAuthSuccess = (message, loggedInUser) => {
     let currentUser = loggedInUser;
 
@@ -74,7 +97,6 @@ export default function Home() {
     });
   };
 
-  // Logout
   const handleLogout = () => {
     localStorage.removeItem("bloodbondhu-token");
     localStorage.removeItem("bloodbondhu-user");

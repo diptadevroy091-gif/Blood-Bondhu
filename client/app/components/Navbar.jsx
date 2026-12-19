@@ -62,12 +62,14 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
 
   const displayName =
     currentUser?.name ||
+    currentUser?.fullName ||
     currentUser?.displayName ||
     currentUser?.username ||
+    currentUser?.user?.name ||
     currentUser?.email?.split("@")[0] ||
     "User";
 
-  const firstName = displayName.trim().split(/\s+/)[0] || "User";
+  const firstName = String(displayName).trim().split(/\s+/)[0] || "User";
 
   const closeMenu = () => setMenuOpen(false);
 
@@ -134,23 +136,7 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
                   {!currentUser.avatar && firstName.charAt(0).toUpperCase()}
                 </span>
 
-                <strong
-                  className="bb-name-fixed"
-                  style={{
-                    display: "inline-block",
-                    visibility: "visible",
-                    opacity: 1,
-                    color: "#222",
-                    fontSize: "14px",
-                    fontWeight: 700,
-                    lineHeight: "1.2",
-                    whiteSpace: "nowrap",
-                    width: "auto",
-                    height: "auto",
-                    flexShrink: 0,
-                    overflow: "visible",
-                  }}
-                >
+                <strong className="bb-name-fixed">
                   {firstName}
                 </strong>
               </Link>
@@ -415,7 +401,7 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
           text-decoration: none !important;
         }
 
-        /* Avatar and Dipta name stay together */
+        /* Avatar and name */
         .bb-profile-fixed {
           display: inline-flex !important;
           flex-direction: row !important;
@@ -455,6 +441,11 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
           display: inline-block !important;
           visibility: visible !important;
           opacity: 1 !important;
+          position: relative !important;
+          z-index: 2 !important;
+          min-width: max-content !important;
+          width: auto !important;
+          height: auto !important;
           color: #222 !important;
           font-family: Arial, Helvetica, sans-serif !important;
           font-size: 14px !important;
