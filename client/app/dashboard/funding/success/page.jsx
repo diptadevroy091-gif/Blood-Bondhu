@@ -1,13 +1,13 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 const API_URL = "http://localhost:5000/api";
 
-export default function FundingSuccessPage() {
+function FundingSuccessContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -61,7 +61,9 @@ export default function FundingSuccessPage() {
         );
       } catch (error) {
         setStatus("error");
-        setMessage(error.message || "Unable to verify payment.");
+        setMessage(
+          error.message || "Unable to verify payment."
+        );
       }
     };
 
@@ -131,7 +133,9 @@ export default function FundingSuccessPage() {
           <>
             <div style={styles.errorIcon}>!</div>
 
-            <h1 style={styles.heading}>Payment Verification Failed</h1>
+            <h1 style={styles.heading}>
+              Payment Verification Failed
+            </h1>
 
             <p style={styles.description}>{message}</p>
 
@@ -142,6 +146,26 @@ export default function FundingSuccessPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function FundingSuccessPage() {
+  return (
+    <Suspense
+      fallback={
+        <div style={styles.page}>
+          <div style={styles.card}>
+            <div style={styles.loader}></div>
+            <h1 style={styles.heading}>Loading Payment Details</h1>
+            <p style={styles.description}>
+              Please wait...
+            </p>
+          </div>
+        </div>
+      }
+    >
+      <FundingSuccessContent />
+    </Suspense>
   );
 }
 

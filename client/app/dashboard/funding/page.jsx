@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 
@@ -11,7 +11,6 @@ const API_URL = "http://localhost:5000/api";
 
 export default function FundingPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
 
   const [user, setUser] = useState(null);
   const [fundings, setFundings] = useState([]);
@@ -25,28 +24,39 @@ export default function FundingPage() {
 
   useEffect(() => {
     const token = localStorage.getItem("bloodbondhu-token");
-    const loggedUser = JSON.parse(
-      localStorage.getItem("bloodbondhu-user") || "null"
-    );
+
+    let loggedUser = null;
+
+    try {
+      loggedUser = JSON.parse(
+        localStorage.getItem("bloodbondhu-user") || "null"
+      );
+    } catch {
+      loggedUser = null;
+    }
 
     if (!token || !loggedUser) {
       router.replace("/");
+      setLoading(false);
       return;
     }
 
     setUser(loggedUser);
 
-    if (searchParams.get("payment") === "cancelled") {
+    const urlParams = new URLSearchParams(window.location.search);
+
+    if (urlParams.get("payment") === "cancelled") {
       setMessage("Payment was cancelled. You can try again.");
       window.history.replaceState({}, "", "/dashboard/funding");
     }
 
     fetchFundings(token);
-  }, [router, searchParams]);
+  }, [router]);
 
   const fetchFundings = async (token) => {
     try {
       setLoading(true);
+      setError("");
 
       const response = await fetch(`${API_URL}/fundings`, {
         headers: {
@@ -57,7 +67,9 @@ export default function FundingPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || "Failed to load funding records.");
+        throw new Error(
+          data.message || "Failed to load funding records."
+        );
       }
 
       setFundings(data.fundings || []);
@@ -90,6 +102,10 @@ export default function FundingPage() {
       setMessage("");
 
       const token = localStorage.getItem("bloodbondhu-token");
+
+      if (!token) {
+        throw new Error("Please login before making a payment.");
+      }
 
       const response = await fetch(
         `${API_URL}/fundings/create-checkout-session`,
