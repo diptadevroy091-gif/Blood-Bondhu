@@ -17,6 +17,7 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^9.0.1",
     "multer": "^2.5.0",
+    "openai": "^7.79.0",
     "stripe": "^23.4.0"
   },
   "devDependencies": {

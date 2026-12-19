@@ -1,4 +1,5 @@
-﻿require("dotenv").config();
+﻿
+require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
@@ -12,6 +13,7 @@ const donationRoutes = require("./routes/donationRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const fundingRoutes = require("./routes/fundingRoutes");
 const donorRoutes = require("./routes/donorRoutes");
+const chatbotRoutes = require("./routes/chatbotRoutes");
 
 const app = express();
 
@@ -22,7 +24,7 @@ app.use(
   })
 );
 
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
@@ -45,6 +47,7 @@ app.use("/api/donation-requests", donationRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/fundings", fundingRoutes);
 app.use("/api/donors", donorRoutes);
+app.use("/api/chatbot", chatbotRoutes);
 
 app.use((error, req, res, next) => {
   console.error(error.message);
