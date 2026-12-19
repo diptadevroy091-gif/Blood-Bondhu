@@ -4,7 +4,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+
 const CHAT_PREFIX = "bloodbondhu-chat-";
 const GUEST_PREFIX = "bloodbondhu-guest-chat-";
 const GUEST_AVATAR = "https://randomuser.me/api/portraits/men/32.jpg";
@@ -62,15 +64,52 @@ function BotLogo({ size = 38 }) {
           <stop offset="1" stopColor="#A78BFA" />
         </linearGradient>
       </defs>
-      <path d="M32 7V14" stroke="url(#botGradient)" strokeWidth="3" strokeLinecap="round" />
+
+      <path
+        d="M32 7V14"
+        stroke="url(#botGradient)"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+
       <circle cx="32" cy="5" r="3" fill="#67E8F9" />
-      <rect x="10" y="16" width="44" height="36" rx="13" stroke="url(#botGradient)" strokeWidth="3.5" />
-      <path d="M10 29H5V39H10M54 29H59V39H54" stroke="url(#botGradient)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+
+      <rect
+        x="10"
+        y="16"
+        width="44"
+        height="36"
+        rx="13"
+        stroke="url(#botGradient)"
+        strokeWidth="3.5"
+      />
+
+      <path
+        d="M10 29H5V39H10M54 29H59V39H54"
+        stroke="url(#botGradient)"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
       <rect x="17" y="25" width="30" height="17" rx="7" fill="#1E293B" />
+
       <circle cx="25" cy="33.5" r="3.5" fill="#67E8F9" />
       <circle cx="39" cy="33.5" r="3.5" fill="#A78BFA" />
-      <path d="M25 47H39" stroke="#67E8F9" strokeWidth="2.5" strokeLinecap="round" />
-      <path d="M20 56H44" stroke="url(#botGradient)" strokeWidth="3" strokeLinecap="round" />
+
+      <path
+        d="M25 47H39"
+        stroke="#67E8F9"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
+
+      <path
+        d="M20 56H44"
+        stroke="url(#botGradient)"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -418,9 +457,10 @@ export default function Chatbot() {
           onClick={openChatbot}
           disabled={!chatReady}
           aria-label="Open BloodBondhu Assistant"
-          className="fixed bottom-6 right-5 z-[99999] flex h-14 w-14 items-center justify-center transition duration-300 hover:scale-110 disabled:opacity-40"
+          className="fixed bottom-6 right-5 z-[99999] flex h-14 w-14 items-center justify-center rounded-full border border-blue-300/40 bg-gradient-to-br from-blue-500 to-blue-700 shadow-[0_0_25px_rgba(37,99,235,0.55)] transition duration-300 hover:scale-110 hover:shadow-[0_0_35px_rgba(37,99,235,0.75)] disabled:opacity-40"
         >
           <BotLogo size={52} />
+
           <span className="absolute right-1 top-1 h-3 w-3 rounded-full border-2 border-white bg-emerald-400 shadow-[0_0_10px_#34d399]" />
         </button>
       )}
@@ -445,6 +485,7 @@ export default function Chatbot() {
                 <h2 className="truncate text-[14px] font-bold tracking-wide text-white">
                   BloodBondhu Assistant
                 </h2>
+
                 <p className="mt-1 flex items-center gap-1.5 text-[11px] text-cyan-200">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                   AI Assistant · Online
@@ -478,12 +519,15 @@ export default function Chatbot() {
           >
             <div className="mb-5 flex flex-col items-center text-center">
               <BotLogo size={45} />
+
               <h3 className="mt-2 text-xs font-bold text-slate-100">
                 BloodBondhu AI
               </h3>
+
               <p className="mt-1 text-[10px] text-slate-400">
                 Your intelligent blood donation assistant
               </p>
+
               <span className="mt-2 rounded-full border border-cyan-300/15 bg-cyan-300/5 px-3 py-1 text-[9px] tracking-wider text-cyan-200">
                 PRIVATE CONVERSATION
               </span>
@@ -547,8 +591,14 @@ export default function Chatbot() {
             })}
 
             {(loading || isTyping) && (
-              <div style={{ ...messageRowStyle, justifyContent: "flex-start" }}>
+              <div
+                style={{
+                  ...messageRowStyle,
+                  justifyContent: "flex-start",
+                }}
+              >
                 <BotLogo size={29} />
+
                 <div className="flex items-center gap-1.5 rounded-2xl border border-violet-300/15 bg-[#263252] px-4 py-3">
                   <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-cyan-300" />
                   <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-violet-300 [animation-delay:150ms]" />
@@ -582,7 +632,10 @@ export default function Chatbot() {
                 </div>
               )}
 
-            <div ref={messagesEndRef} style={{ height: "1px", width: "100%" }} />
+            <div
+              ref={messagesEndRef}
+              style={{ height: "1px", width: "100%" }}
+            />
           </div>
 
           {/* Input */}
@@ -613,7 +666,9 @@ export default function Chatbot() {
               <div className="relative ml-1 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setShowEmojiPicker((previous) => !previous)}
+                  onClick={() =>
+                    setShowEmojiPicker((previous) => !previous)
+                  }
                   disabled={loading || isTypingMessage || isTyping}
                   aria-label="Open emoji picker"
                   className="flex h-8 w-8 items-center justify-center rounded-full text-lg text-slate-400 transition hover:bg-white/10 hover:text-cyan-300"
@@ -640,7 +695,9 @@ export default function Chatbot() {
 
             <button
               type="submit"
-              disabled={!input.trim() || loading || isTypingMessage || isTyping}
+              disabled={
+                !input.trim() || loading || isTypingMessage || isTyping
+              }
               aria-label="Send message"
               className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full border border-cyan-300/20 bg-gradient-to-br from-[#168de5] to-[#5651cf] text-lg text-white shadow-lg transition hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
             >
