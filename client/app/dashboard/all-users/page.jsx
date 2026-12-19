@@ -170,7 +170,6 @@ export default function AllUsersPage() {
     admins: users.filter((u) => u.role === "admin").length,
   }), [users]);
 
-  // Role update without browser confirmation
   const updateRole = async (userId) => {
     const newRole = selectedRoles[userId];
     const targetUser = users.find((u) => u._id === userId);
@@ -301,9 +300,13 @@ export default function AllUsersPage() {
       <Navbar />
 
       {(message || error) && (
-        <div className={`toast-message ${error ? "toast-error" : "toast-success"}`} role="status">
+        <div
+          className={`toast-message ${error ? "toast-error" : "toast-success"}`}
+          role="status"
+          aria-live="polite"
+        >
           <span className="toast-icon">{error ? "⚠" : "✓"}</span>
-          <span>{error || message}</span>
+          <span className="toast-text">{error || message}</span>
           <button
             type="button"
             onClick={() => {
@@ -667,24 +670,79 @@ export default function AllUsersPage() {
         .save-button:disabled { background: #e5e7eb; color: #9299a3; cursor: not-allowed; opacity: 0.7; }
         .filter-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
 
+        /* Compact toast notification */
         .toast-message {
-          position: fixed; top: 22px; left: 50%; transform: translateX(-50%);
-          z-index: 99999; min-width: 280px; max-width: calc(100vw - 30px);
-          padding: 14px 18px; border-radius: 10px; display: flex; align-items: center;
-          gap: 11px; font-size: 13px; font-weight: 700;
-          box-shadow: 0 8px 30px rgba(0,0,0,.16); animation: toastIn .3s ease;
+          position: fixed;
+          top: 18px;
+          left: 50%;
+          transform: translateX(-50%);
+          z-index: 99999;
+          width: max-content;
+          max-width: calc(100vw - 32px);
+          min-width: 0;
+          box-sizing: border-box;
+          padding: 10px 14px;
+          border-radius: 9px;
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          font-size: 12px;
+          font-weight: 700;
+          line-height: 1.4;
+          box-shadow: 0 5px 20px rgba(0,0,0,.13);
+          animation: toastIn .25s ease;
         }
-        .toast-success { background: #e9f8ee; color: #23804a; border: 1px solid #bce8ca; }
-        .toast-error { background: #fff0f2; color: #c92345; border: 1px solid #f3c4ce; }
-        .toast-icon { font-size: 17px; flex-shrink: 0; }
-        .toast-message button { margin-left: auto; background: transparent; border: none; font-size: 21px; cursor: pointer; color: inherit; line-height: 1; }
+
+        .toast-success {
+          background: #e9f8ee;
+          color: #23804a;
+          border: 1px solid #bce8ca;
+        }
+
+        .toast-error {
+          background: #fff0f2;
+          color: #c92345;
+          border: 1px solid #f3c4ce;
+        }
+
+        .toast-icon {
+          font-size: 15px;
+          flex: 0 0 auto;
+        }
+
+        .toast-text {
+          min-width: 0;
+          overflow-wrap: anywhere;
+        }
+
+        .toast-message button {
+          margin-left: 3px;
+          padding: 0 2px;
+          background: transparent;
+          border: none;
+          font-size: 19px;
+          cursor: pointer;
+          color: inherit;
+          line-height: 1;
+          flex: 0 0 auto;
+        }
 
         @keyframes toastIn {
-          from { opacity: 0; transform: translate(-50%, -12px); }
+          from { opacity: 0; transform: translate(-50%, -8px); }
           to { opacity: 1; transform: translate(-50%, 0); }
         }
 
-        .pagination { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 17px; margin-top: 14px; border-top: 1px solid #edf0f3; }
+        .pagination {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 12px;
+          padding-top: 17px;
+          margin-top: 14px;
+          border-top: 1px solid #edf0f3;
+        }
+
         .pagination-info { color: #858d99; font-size: 11px; }
         .pagination-info strong { color: #343b48; }
         .pagination-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 11px; color: #747d8b; }
@@ -712,7 +770,19 @@ export default function AllUsersPage() {
           .user-stats { gap: 8px !important; }
           .user-stats > div { padding: 12px !important; }
           .pagination { align-items: flex-start; }
-          .toast-message { top: 12px; min-width: 0; width: calc(100% - 24px); }
+
+          .toast-message {
+            top: 12px;
+            width: max-content;
+            max-width: calc(100vw - 28px);
+            padding: 9px 11px;
+            gap: 7px;
+            font-size: 11px;
+            border-radius: 8px;
+          }
+
+          .toast-icon { font-size: 13px; }
+          .toast-message button { font-size: 17px; }
         }
       `}</style>
     </div>
