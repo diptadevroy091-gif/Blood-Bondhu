@@ -4,11 +4,16 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import AuthModal from "./AuthModal";
 
 export default function Navbar({ onLogin, onRegister, user, onLogout }) {
   const router = useRouter();
+
   const [currentUser, setCurrentUser] = useState(user || null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState("login");
+
   const menuRef = useRef(null);
 
   useEffect(() => {
@@ -73,6 +78,48 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
 
   const closeMenu = () => setMenuOpen(false);
 
+  // Home page callback থাকলে সেটি ব্যবহার করবে।
+  // অন্য পেজে callback না থাকলে Navbar নিজেই AuthModal খুলবে।
+  const handleLogin = () => {
+    closeMenu();
+
+    if (typeof onLogin === "function") {
+      onLogin();
+      return;
+    }
+
+    setAuthModalMode("login");
+    setAuthModalOpen(true);
+  };
+
+  const handleRegister = () => {
+    closeMenu();
+
+    if (typeof onRegister === "function") {
+      onRegister();
+      return;
+    }
+
+    setAuthModalMode("register");
+    setAuthModalOpen(true);
+  };
+
+  const handleAuthSwitch = () => {
+    setAuthModalMode((previous) =>
+      previous === "login" ? "register" : "login"
+    );
+  };
+
+  const handleAuthSuccess = (successMessage, loggedInUser) => {
+    if (loggedInUser) {
+      setCurrentUser(loggedInUser);
+    }
+
+    setAuthModalOpen(false);
+
+    window.dispatchEvent(new Event("storage"));
+  };
+
   const handleLogout = () => {
     Object.keys(localStorage)
       .filter((key) => key.startsWith("bloodbondhu-chat-"))
@@ -89,7 +136,6 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
     router.push("/");
   };
 
-  // Public links + Funding for logged-in users.
   const navLinks = [
     {
       href: "/search",
@@ -164,7 +210,7 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
             <>
               <button
                 className="bb-login-fixed"
-                onClick={onLogin}
+                onClick={handleLogin}
                 type="button"
               >
                 Login
@@ -172,7 +218,7 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
 
               <button
                 className="bb-register-fixed"
-                onClick={onRegister}
+                onClick={handleRegister}
                 type="button"
               >
                 Join as Donor →
@@ -272,10 +318,7 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
                 <>
                   <button
                     className="bb-mobile-login"
-                    onClick={() => {
-                      closeMenu();
-                      onLogin?.();
-                    }}
+                    onClick={handleLogin}
                     type="button"
                   >
                     Login
@@ -283,10 +326,7 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
 
                   <button
                     className="bb-mobile-register"
-                    onClick={() => {
-                      closeMenu();
-                      onRegister?.();
-                    }}
+                    onClick={handleRegister}
                     type="button"
                   >
                     Join as Donor →
@@ -301,6 +341,14 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
           </div>
         </div>
       </header>
+
+      <AuthModal
+        isOpen={authModalOpen}
+        mode={authModalMode}
+        onClose={() => setAuthModalOpen(false)}
+        onSwitch={handleAuthSwitch}
+        onSuccess={handleAuthSuccess}
+      />
 
       <style jsx>{`
         .bb-navbar-fixed {
