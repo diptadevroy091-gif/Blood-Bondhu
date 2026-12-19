@@ -401,22 +401,23 @@ export default function SearchDonorsPage() {
 
               <div className="information-row">
                 <span>Blood Group</span>
-                <strong>{selectedDonor.bloodGroup || "Not provided"}</strong>
-              </div>
-
-              <div className="information-row">
-                <span>Division</span>
-                <strong>{selectedDonor.division || "Not provided"}</strong>
+                <strong>
+                  {selectedDonor.bloodGroup || "Not provided"}
+                </strong>
               </div>
 
               <div className="information-row">
                 <span>District</span>
-                <strong>{selectedDonor.district || "Not provided"}</strong>
+                <strong>
+                  {selectedDonor.district || "Not provided"}
+                </strong>
               </div>
 
               <div className="information-row">
                 <span>Upazila</span>
-                <strong>{selectedDonor.upazila || "Not provided"}</strong>
+                <strong>
+                  {selectedDonor.upazila || "Not provided"}
+                </strong>
               </div>
 
               <div className="information-row">
@@ -785,8 +786,6 @@ export default function SearchDonorsPage() {
           border-radius: 10px;
           margin: 15px 0;
         }
-
-        /* Donor details modal */
 
         .details-overlay {
           position: fixed;

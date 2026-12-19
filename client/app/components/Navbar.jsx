@@ -499,20 +499,21 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
         }
 
         .bb-navbar-fixed .bb-name-fixed {
-  display: inline-block !important;
-  flex: 0 0 auto !important;
-  width: auto !important;
-  min-width: max-content !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  color: #222 !important;
-  font-family: Arial, Helvetica, sans-serif !important;
-  font-size: 14px !important;
-  font-weight: 700 !important;
-  line-height: 1.2 !important;
-  white-space: nowrap !important;
-  transform: translateY(-4px) !important;
-}
+          display: inline-block !important;
+          flex: 0 0 auto !important;
+          width: auto !important;
+          min-width: max-content !important;
+          margin: 0 !important;
+          padding: 0 !important;
+          color: #222 !important;
+          font-family: Arial, Helvetica, sans-serif !important;
+          font-size: 14px !important;
+          font-weight: 700 !important;
+          line-height: 1.2 !important;
+          white-space: nowrap !important;
+          transform: translateY(-4px) !important;
+        }
+
         .bb-signout-fixed {
           display: inline-flex !important;
           align-items: center;
@@ -548,6 +549,13 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
 
         .bb-mobile-wrapper {
           display: none;
+        }
+
+        /* Desktop only: move profile avatar slightly down */
+        @media (min-width: 761px) {
+          .bb-account-fixed .bb-avatar-fixed {
+            top: 3px !important;
+          }
         }
 
         @media (max-width: 1100px) and (min-width: 761px) {
