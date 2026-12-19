@@ -45,14 +45,14 @@ const createCheckoutSession = async (req, res) => {
       cancel_url: `${CLIENT_URL}/dashboard/funding?payment=cancelled`,
     });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       url: session.url,
     });
   } catch (error) {
     console.error("Stripe Checkout Error:", error.message);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: error.message || "Unable to create payment session.",
     });
@@ -71,8 +71,10 @@ const verifyFundingPayment = async (req, res) => {
       });
     }
 
+    // Retrieve Stripe Checkout Session
     const session = await stripe.checkout.sessions.retrieve(sessionId);
 
+    // Verify payment owner
     if (session.metadata?.userId !== req.user._id.toString()) {
       return res.status(403).json({
         success: false,
@@ -80,6 +82,7 @@ const verifyFundingPayment = async (req, res) => {
       });
     }
 
+    // Verify payment status
     if (session.payment_status !== "paid") {
       return res.status(400).json({
         success: false,
@@ -87,44 +90,73 @@ const verifyFundingPayment = async (req, res) => {
       });
     }
 
-    if (!session.payment_intent) {
+    // Verify Payment Intent
+    const paymentIntentId =
+      typeof session.payment_intent === "string"
+        ? session.payment_intent
+        : session.payment_intent?._id?.toString();
+
+    if (!paymentIntentId) {
       return res.status(400).json({
         success: false,
         message: "Payment reference not found.",
       });
     }
 
-    const existingFunding = await Funding.findOne({
-      paymentIntentId: session.payment_intent,
-    });
+    // Atomic upsert prevents duplicate funding records
+    let funding;
 
-    if (existingFunding) {
-      return res.status(200).json({
-        success: true,
-        message: "Funding already recorded.",
-        funding: existingFunding,
+    try {
+      funding = await Funding.findOneAndUpdate(
+        { paymentIntentId },
+        {
+          $setOnInsert: {
+            user: req.user._id,
+            name: session.metadata.name || req.user.name,
+            email: session.metadata.email || req.user.email,
+            amount: session.amount_total / 100,
+            currency: session.currency,
+            paymentIntentId,
+            paymentStatus: "paid",
+          },
+        },
+        {
+          new: true,
+          upsert: true,
+          runValidators: true,
+          setDefaultsOnInsert: true,
+        }
+      );
+    } catch (dbError) {
+      // Another simultaneous request may have inserted the same payment
+      if (dbError.code === 11000) {
+        funding = await Funding.findOne({ paymentIntentId });
+
+        if (!funding) {
+          throw dbError;
+        }
+      } else {
+        throw dbError;
+      }
+    }
+
+    // Ensure this payment record belongs to the logged-in user
+    if (funding.user.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: "This payment belongs to another user.",
       });
     }
 
-    const funding = await Funding.create({
-      user: req.user._id,
-      name: req.user.name,
-      email: req.user.email,
-      amount: session.amount_total / 100,
-      currency: session.currency,
-      paymentIntentId: session.payment_intent,
-      paymentStatus: "paid",
-    });
-
-    res.status(201).json({
+    return res.status(200).json({
       success: true,
       message: "Funding payment verified successfully.",
       funding,
     });
   } catch (error) {
-    console.error("Funding Verification Error:", error.message);
+    console.error("Funding Verification Error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Unable to verify funding payment.",
     });
@@ -148,14 +180,14 @@ const getTotalFunding = async (req, res) => {
       },
     ]);
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       totalFunding: result[0]?.total || 0,
     });
   } catch (error) {
     console.error("Get Total Funding Error:", error.message);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Unable to load total funding.",
     });
@@ -183,7 +215,7 @@ const getAllFundings = async (req, res) => {
       },
     ]);
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       fundings,
       totalFunding: totalFunding[0]?.total || 0,
@@ -191,7 +223,7 @@ const getAllFundings = async (req, res) => {
   } catch (error) {
     console.error("Get Fundings Error:", error.message);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Unable to load funding records.",
     });
