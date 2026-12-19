@@ -11,6 +11,12 @@ const API_URL = "http://localhost:5000/api";
 
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
+const DISTRICT_URL =
+  "https://raw.githubusercontent.com/nuhil/bangladesh-geocode/master/districts/districts.json";
+
+const UPAZILA_URL =
+  "https://raw.githubusercontent.com/nuhil/bangladesh-geocode/master/upazilas/upazilas.json";
+
 export default function MyProfilePage() {
   const router = useRouter();
   const fileInputRef = useRef(null);
@@ -25,6 +31,10 @@ export default function MyProfilePage() {
     upazila: "",
   });
 
+  const [districts, setDistricts] = useState([]);
+  const [upazilas, setUpazilas] = useState([]);
+  const [loadingLocations, setLoadingLocations] = useState(true);
+
   const [selectedFile, setSelectedFile] = useState(null);
   const [preview, setPreview] = useState("");
   const [loading, setLoading] = useState(true);
@@ -36,6 +46,54 @@ export default function MyProfilePage() {
     setNotice(message);
     window.setTimeout(() => setNotice(""), 3500);
   };
+
+  // Load Bangladesh districts and upazilas
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadLocations = async () => {
+      try {
+        const [districtResponse, upazilaResponse] = await Promise.all([
+          fetch(DISTRICT_URL),
+          fetch(UPAZILA_URL),
+        ]);
+
+        if (!districtResponse.ok || !upazilaResponse.ok) {
+          throw new Error("Could not load district and upazila data.");
+        }
+
+        const districtData = await districtResponse.json();
+        const upazilaData = await upazilaResponse.json();
+
+        const districtTable = districtData.find(
+          (item) => item.type === "table" && item.name === "districts"
+        );
+
+        const upazilaTable = upazilaData.find(
+          (item) => item.type === "table" && item.name === "upazilas"
+        );
+
+        if (!cancelled) {
+          setDistricts(districtTable?.data || []);
+          setUpazilas(upazilaTable?.data || []);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          showNotice(error.message);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadingLocations(false);
+        }
+      }
+    };
+
+    loadLocations();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const fetchProfile = useCallback(async () => {
     try {
@@ -112,6 +170,17 @@ export default function MyProfilePage() {
 
   const isAdmin = user?.role === "admin";
   const isVolunteer = user?.role === "volunteer";
+
+  const filteredUpazilas = upazilas.filter((item) => {
+    const selectedDistrict = districts.find(
+      (district) =>
+        district.name.toLowerCase() === form.district.toLowerCase()
+    );
+
+    return selectedDistrict
+      ? String(item.district_id) === String(selectedDistrict.id)
+      : false;
+  });
 
   const startEditing = () => {
     setForm({
@@ -311,7 +380,6 @@ export default function MyProfilePage() {
             )}
           </nav>
 
-          {/* COMPACT PROFILE CARD - NO EXTRA EMPTY SPACE */}
           <div className="sidebar-user">
             <div className="sidebar-avatar">
               {user.avatar ? (
@@ -335,9 +403,9 @@ export default function MyProfilePage() {
             </div>
 
             <div className="active-account">
-  <span className="online-dot" />
-  Active Account
-</div>
+              <span className="online-dot" />
+              Active Account
+            </div>
           </div>
 
           <section className="page-content">
@@ -527,14 +595,45 @@ export default function MyProfilePage() {
                         <label>District</label>
 
                         {isEditing ? (
-                          <input
-                            type="text"
+                          <select
                             name="district"
                             value={form.district}
-                            onChange={handleChange}
-                            placeholder="Enter your district"
+                            onChange={(e) => {
+                              setForm((previous) => ({
+                                ...previous,
+                                district: e.target.value,
+                                upazila: "",
+                              }));
+                            }}
                             required
-                          />
+                            disabled={loadingLocations}
+                          >
+                            <option value="">
+                              {loadingLocations
+                                ? "Loading districts..."
+                                : "Select District"}
+                            </option>
+
+                            {districts.map((district) => (
+                              <option
+                                key={district.id}
+                                value={district.name}
+                              >
+                                {district.name}
+                              </option>
+                            ))}
+
+                            {form.district &&
+                              !districts.some(
+                                (district) =>
+                                  district.name.toLowerCase() ===
+                                  form.district.toLowerCase()
+                              ) && (
+                                <option value={form.district}>
+                                  {form.district}
+                                </option>
+                              )}
+                          </select>
                         ) : (
                           <div className="profile-field-value">
                             {profile.district || "—"}
@@ -546,14 +645,43 @@ export default function MyProfilePage() {
                         <label>Upazila</label>
 
                         {isEditing ? (
-                          <input
-                            type="text"
+                          <select
                             name="upazila"
                             value={form.upazila}
                             onChange={handleChange}
-                            placeholder="Enter your upazila"
                             required
-                          />
+                            disabled={
+                              !form.district || loadingLocations
+                            }
+                          >
+                            <option value="">
+                              {!form.district
+                                ? "Select District First"
+                                : loadingLocations
+                                  ? "Loading upazilas..."
+                                  : "Select Upazila"}
+                            </option>
+
+                            {filteredUpazilas.map((upazila) => (
+                              <option
+                                key={upazila.id}
+                                value={upazila.name}
+                              >
+                                {upazila.name}
+                              </option>
+                            ))}
+
+                            {form.upazila &&
+                              !filteredUpazilas.some(
+                                (upazila) =>
+                                  upazila.name.toLowerCase() ===
+                                  form.upazila.toLowerCase()
+                              ) && (
+                                <option value={form.upazila}>
+                                  {form.upazila}
+                                </option>
+                              )}
+                          </select>
                         ) : (
                           <div className="profile-field-value">
                             {profile.upazila || "—"}
@@ -656,7 +784,9 @@ export default function MyProfilePage() {
           </section>
         </main>
       </div>
+
       <Footer />
+
       {notice && (
         <div className="notice-toast" role="status">
           <span className="toast-icon">✓</span>
@@ -748,7 +878,6 @@ export default function MyProfilePage() {
           font-weight: 700;
         }
 
-        /* COMPACT USER CARD */
         .sidebar-user {
           margin-top: 24px;
           padding: 12px 10px;
@@ -825,15 +954,6 @@ export default function MyProfilePage() {
 
         .workspace-bar strong {
           color: #555;
-        }
-
-        .environment {
-          border: 1px solid #eee;
-          border-radius: 30px;
-          padding: 9px 13px;
-          font-size: 11px;
-          color: #777;
-          white-space: nowrap;
         }
 
         .page-content {
@@ -1149,6 +1269,16 @@ export default function MyProfilePage() {
           background: white;
           outline: none;
           font-family: inherit;
+        }
+
+        .profile-field select {
+          cursor: pointer;
+        }
+
+        .profile-field select:disabled {
+          background: #f5f4f2;
+          color: #999;
+          cursor: not-allowed;
         }
 
         .profile-field input:focus,
@@ -1468,10 +1598,6 @@ export default function MyProfilePage() {
 
           .edit-actions button {
             flex: 1;
-          }
-
-          .environment {
-            display: none;
           }
 
           .notice-toast {
