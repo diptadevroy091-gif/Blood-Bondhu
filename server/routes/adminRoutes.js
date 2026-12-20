@@ -13,8 +13,22 @@ const {
   getAllDonationRequests,
 } = require("../controllers/adminController");
 
-// Admin Dashboard Overview
-router.get("/overview", protect, admin, getAdminOverview);
+// Admin and Volunteer Dashboard Overview
+router.get(
+  "/overview",
+  protect,
+  (req, res, next) => {
+    if (!["admin", "volunteer"].includes(req.user?.role)) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. Admin or Volunteer only.",
+      });
+    }
+
+    next();
+  },
+  getAdminOverview
+);
 
 // Get All Users - Admin Only
 router.get("/users", protect, admin, getAllUsers);
@@ -26,15 +40,20 @@ router.patch("/users/:id/role", protect, admin, updateUserRole);
 router.patch("/users/:id/status", protect, admin, updateUserStatus);
 
 // Get All Donation Requests - Admin and Volunteer
-router.get("/donation-requests", protect, (req, res, next) => {
-  if (!["admin", "volunteer"].includes(req.user?.role)) {
-    return res.status(403).json({
-      success: false,
-      message: "Access denied. Admin or Volunteer only.",
-    });
-  }
+router.get(
+  "/donation-requests",
+  protect,
+  (req, res, next) => {
+    if (!["admin", "volunteer"].includes(req.user?.role)) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. Admin or Volunteer only.",
+      });
+    }
 
-  next();
-}, getAllDonationRequests);
+    next();
+  },
+  getAllDonationRequests
+);
 
 module.exports = router;

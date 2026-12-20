@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
 export default function Dashboard() {
   const router = useRouter();
@@ -15,7 +16,6 @@ export default function Dashboard() {
   const [user, setUser] = useState(null);
   const [requests, setRequests] = useState([]);
   const [adminData, setAdminData] = useState(null);
-  const [totalFunding, setTotalFunding] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -32,14 +32,10 @@ export default function Dashboard() {
       const parsedUser = JSON.parse(savedUser);
       setUser(parsedUser);
 
-      if (parsedUser.role === "admin") {
+      if (["admin", "volunteer"].includes(parsedUser.role)) {
         fetchAdminOverview(token);
       } else {
         fetchRequests(token);
-
-        if (parsedUser.role === "volunteer") {
-          fetchTotalFunding(token);
-        }
       }
     } catch {
       router.replace("/");
@@ -71,26 +67,6 @@ export default function Dashboard() {
     }
   };
 
-  const fetchTotalFunding = async (token) => {
-    try {
-      const response = await fetch(`${API_URL}/fundings/total`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Could not load total funding.");
-      }
-
-      setTotalFunding(data.totalFunding || 0);
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
   const fetchAdminOverview = async (token) => {
     try {
       const response = await fetch(`${API_URL}/admin/overview`, {
@@ -102,7 +78,7 @@ export default function Dashboard() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || "Could not load admin overview.");
+        throw new Error(data.message || "Could not load dashboard overview.");
       }
 
       setAdminData(data);
@@ -124,6 +100,10 @@ export default function Dashboard() {
 
   const role = user.role || "donor";
   const isAdmin = role === "admin";
+  const isVolunteer = role === "volunteer";
+  const isOverviewRole = isAdmin || isVolunteer;
+
+  const overview = adminData?.overview || {};
 
   const menuItems = [
     { label: "Overview", href: "/dashboard", icon: "▦" },
@@ -144,7 +124,7 @@ export default function Dashboard() {
     },
   ];
 
-  if (role === "admin" || role === "volunteer") {
+  if (isOverviewRole) {
     menuItems.splice(3, 0, {
       label: "All Donation Requests",
       href: "/dashboard/all-blood-donation-request",
@@ -166,41 +146,138 @@ export default function Dashboard() {
     });
   }
 
-  const pending = requests.filter(
-    (item) => item.status === "pending"
-  ).length;
+  const pending = isOverviewRole
+    ? overview.pendingRequests || 0
+    : requests.filter((item) => item.status === "pending").length;
 
-  const inProgress = requests.filter(
-    (item) => item.status === "inprogress"
-  ).length;
+  const inProgress = isOverviewRole
+    ? overview.inProgressRequests || 0
+    : requests.filter((item) => item.status === "inprogress").length;
 
-  const completed = requests.filter(
-    (item) => item.status === "done"
-  ).length;
+  const completed = isOverviewRole
+    ? overview.completedRequests || 0
+    : requests.filter((item) => item.status === "done").length;
 
-  const recentRequests = isAdmin
+  const canceled = isOverviewRole
+    ? overview.canceledRequests || 0
+    : requests.filter((item) => item.status === "canceled").length;
+
+  const totalRequests = isOverviewRole
+    ? overview.totalRequests || 0
+    : requests.length;
+
+  const recentRequests = isOverviewRole
     ? adminData?.recentRequests || []
     : [...requests]
-        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+        .sort(
+          (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+        )
         .slice(0, 5);
 
-  const overview = adminData?.overview || {};
-
-  const firstName =
-    user.name?.trim().split(/\s+/)[0] || "Donor";
+  const firstName = user.name?.trim().split(/\s+/)[0] || "Donor";
 
   const adminStats = [
-    { icon: "♧", number: overview.totalUsers ?? 0, label: "Total Users", color: "pink" },
-    { icon: "♡", number: overview.totalDonors ?? 0, label: "Total Donors", color: "blue" },
-    { icon: "♙", number: overview.totalVolunteers ?? 0, label: "Volunteers", color: "yellow" },
-    { icon: "♛", number: overview.totalAdmins ?? 0, label: "Admins", color: "green" },
-    { icon: "♥", number: overview.totalRequests ?? 0, label: "Total Requests", color: "pink" },
-    { icon: "◷", number: overview.pendingRequests ?? 0, label: "Pending", color: "yellow" },
-    { icon: "↗", number: overview.inProgressRequests ?? 0, label: "In Progress", color: "blue" },
-    { icon: "✓", number: overview.completedRequests ?? 0, label: "Completed", color: "green" },
-    { icon: "✕", number: overview.canceledRequests ?? 0, label: "Canceled", color: "pink" },
-    { icon: "৳", number: `৳${Number(overview.totalFunding ?? 0).toLocaleString("en-BD")}`, label: "Total Funding", color: "green" },
+    {
+      icon: "♧",
+      number: overview.totalUsers ?? 0,
+      label: "Total Users",
+      color: "pink",
+    },
+    {
+      icon: "♡",
+      number: overview.totalDonors ?? 0,
+      label: "Total Donors",
+      color: "blue",
+    },
+    {
+      icon: "♙",
+      number: overview.totalVolunteers ?? 0,
+      label: "Volunteers",
+      color: "yellow",
+    },
+    {
+      icon: "♛",
+      number: overview.totalAdmins ?? 0,
+      label: "Admins",
+      color: "green",
+    },
+    {
+      icon: "♥",
+      number: totalRequests,
+      label: "Total Requests",
+      color: "pink",
+    },
+    {
+      icon: "◷",
+      number: pending,
+      label: "Pending",
+      color: "yellow",
+    },
+    {
+      icon: "↗",
+      number: inProgress,
+      label: "In Progress",
+      color: "blue",
+    },
+    {
+      icon: "✓",
+      number: completed,
+      label: "Completed",
+      color: "green",
+    },
+    {
+      icon: "✕",
+      number: canceled,
+      label: "Canceled",
+      color: "pink",
+    },
+    {
+      icon: "৳",
+      number: `৳${Number(overview.totalFunding ?? 0).toLocaleString("en-BD")}`,
+      label: "Total Funding",
+      color: "green",
+    },
   ];
+
+  const chartItems = [
+    { label: "Pending", value: pending, color: "chart-yellow" },
+    { label: "In Progress", value: inProgress, color: "chart-blue" },
+    { label: "Completed", value: completed, color: "chart-green" },
+    { label: "Canceled", value: canceled, color: "chart-pink" },
+  ];
+
+  const chartMaximum = Math.max(
+    ...chartItems.map((item) => item.value),
+    1
+  );
+
+  const donorChartItems = [
+    {
+      label: "Pending",
+      value: pending,
+      color: "chart-yellow",
+    },
+    {
+      label: "In Progress",
+      value: inProgress,
+      color: "chart-blue",
+    },
+    {
+      label: "Completed",
+      value: completed,
+      color: "chart-green",
+    },
+    {
+      label: "Canceled",
+      value: canceled,
+      color: "chart-pink",
+    },
+  ];
+
+  const donorChartMaximum = Math.max(
+    ...donorChartItems.map((item) => item.value),
+    1
+  );
 
   return (
     <div className="dashboard-page">
@@ -278,7 +355,11 @@ export default function Dashboard() {
             <section className="welcome-section">
               <div>
                 <p className="eyebrow">
-                  {isAdmin ? "ADMIN CONTROL PANEL" : "YOUR DASHBOARD"}
+                  {isAdmin
+                    ? "ADMIN CONTROL PANEL"
+                    : isVolunteer
+                      ? "VOLUNTEER CONTROL PANEL"
+                      : "YOUR DASHBOARD"}
                 </p>
 
                 <h1>
@@ -287,7 +368,7 @@ export default function Dashboard() {
                 </h1>
 
                 <p className="welcome-description">
-                  {isAdmin
+                  {isOverviewRole
                     ? "Monitor users, donation requests and platform activity."
                     : "Here's an overview of your blood donation activity."}
                 </p>
@@ -310,47 +391,116 @@ export default function Dashboard() {
               <div className="error-panel">{error}</div>
             ) : (
               <>
-                <section className={`stats-grid ${isAdmin ? "admin-stats-grid" : ""}`}>
-                  {isAdmin
-                    ? adminStats.map((stat) => (
-                        <StatCard key={stat.label} {...stat} />
-                      ))
-                    : (
-                      <>
-                        <StatCard
-                          icon="♡"
-                          number={requests.length}
-                          label="My Requests"
-                          color="pink"
-                        />
-                        <StatCard
-                          icon="◷"
-                          number={pending}
-                          label="Pending Requests"
-                          color="yellow"
-                        />
-                        <StatCard
-                          icon="↗"
-                          number={inProgress}
-                          label="In Progress"
-                          color="blue"
-                        />
-                        <StatCard
-                          icon="✓"
-                          number={completed}
-                          label="Completed"
-                          color="green"
-                        />
-                        {role === "volunteer" && (
-                          <StatCard
-                            icon="৳"
-                            number={`৳${Number(totalFunding).toLocaleString("en-BD")}`}
-                            label="Total Funding"
-                            color="green"
-                          />
-                        )}
-                      </>
+                <section
+                  className={`stats-grid ${
+                    isOverviewRole ? "admin-stats-grid" : ""
+                  }`}
+                >
+                  {isOverviewRole ? (
+                    adminStats.map((stat) => (
+                      <StatCard key={stat.label} {...stat} />
+                    ))
+                  ) : (
+                    <>
+                      <StatCard
+                        icon="♡"
+                        number={requests.length}
+                        label="My Requests"
+                        color="pink"
+                      />
+                      <StatCard
+                        icon="◷"
+                        number={pending}
+                        label="Pending Requests"
+                        color="yellow"
+                      />
+                      <StatCard
+                        icon="↗"
+                        number={inProgress}
+                        label="In Progress"
+                        color="blue"
+                      />
+                      <StatCard
+                        icon="✓"
+                        number={completed}
+                        label="Completed"
+                        color="green"
+                      />
+                    </>
+                  )}
+                </section>
+
+                <section className="chart-card">
+                  <div className="section-heading chart-heading">
+                    <div>
+                      <p className="eyebrow">
+                        {isOverviewRole
+                          ? "PLATFORM ANALYTICS"
+                          : "YOUR ANALYTICS"}
+                      </p>
+                      <h2>Donation Request Overview</h2>
+                      <p className="chart-description">
+                        {isOverviewRole
+                          ? "A visual summary of all donation request statuses."
+                          : "A visual summary of your donation request statuses."}
+                      </p>
+                    </div>
+
+                    <div className="chart-total">
+                      <span>Total Requests</span>
+                      <strong>{totalRequests}</strong>
+                    </div>
+                  </div>
+
+                  <div className="chart-content">
+                    {(isOverviewRole ? chartItems : donorChartItems).map(
+                      (item) => {
+                        const maximum = isOverviewRole
+                          ? chartMaximum
+                          : donorChartMaximum;
+
+                        const width =
+                          item.value === 0
+                            ? 0
+                            : Math.max((item.value / maximum) * 100, 3);
+
+                        return (
+                          <div className="chart-row" key={item.label}>
+                            <div className="chart-label">
+                              <span className={`chart-dot ${item.color}`} />
+                              <span>{item.label}</span>
+                            </div>
+
+                            <div className="chart-track">
+                              <div
+                                className={`chart-bar ${item.color}`}
+                                style={{ width: `${width}%` }}
+                              />
+                            </div>
+
+                            <strong className="chart-value">
+                              {item.value}
+                            </strong>
+                          </div>
+                        );
+                      }
                     )}
+                  </div>
+
+                  <div className="chart-legend">
+                    <span>
+                      <i className="chart-dot chart-yellow" /> Pending
+                    </span>
+                    <span>
+                      <i className="chart-dot chart-blue" /> In Progress
+                    </span>
+                    <span>
+                      <i className="chart-dot chart-green" /> Completed
+                    </span>
+                    <span>
+                      <i className="chart-dot chart-pink" /> Canceled
+                    </span>
+                  </div>
                 </section>
 
                 <section className="dashboard-lower">
@@ -358,14 +508,16 @@ export default function Dashboard() {
                     <div className="section-heading">
                       <div>
                         <p className="eyebrow">
-                          {isAdmin ? "PLATFORM ACTIVITY" : "YOUR ACTIVITY"}
+                          {isOverviewRole
+                            ? "PLATFORM ACTIVITY"
+                            : "YOUR ACTIVITY"}
                         </p>
                         <h2>Recent Donation Requests</h2>
                       </div>
 
                       <Link
                         href={
-                          isAdmin
+                          isOverviewRole
                             ? "/dashboard/all-blood-donation-request"
                             : "/dashboard/my-donation-requests"
                         }
@@ -379,9 +531,7 @@ export default function Dashboard() {
                       <div className="empty-state">
                         <div className="empty-icon">♡</div>
                         <h3>No Donation Requests Yet</h3>
-                        <p>
-                          Donation requests will appear here.
-                        </p>
+                        <p>Donation requests will appear here.</p>
                       </div>
                     ) : (
                       <div className="table-wrapper">
@@ -389,7 +539,7 @@ export default function Dashboard() {
                           <thead>
                             <tr>
                               <th>Recipient</th>
-                              {isAdmin && <th>Requester</th>}
+                              {isOverviewRole && <th>Requester</th>}
                               <th>Blood Group</th>
                               <th>Date</th>
                               <th>Status</th>
@@ -403,8 +553,12 @@ export default function Dashboard() {
                                   {request.recipientName}
                                 </td>
 
-                                {isAdmin && (
-                                  <td>{request.requesterName || "—"}</td>
+                                {isOverviewRole && (
+                                  <td>
+                                    {request.requester?.name ||
+                                      request.requesterName ||
+                                      "—"}
+                                  </td>
                                 )}
 
                                 <td>
@@ -438,10 +592,17 @@ export default function Dashboard() {
 
                   <div className="quick-card">
                     <p className="eyebrow">
-                      {isAdmin ? "ADMIN TOOLS" : "QUICK ACTIONS"}
+                      {isAdmin
+                        ? "ADMIN TOOLS"
+                        : isVolunteer
+                          ? "VOLUNTEER TOOLS"
+                          : "QUICK ACTIONS"}
                     </p>
+
                     <h2>
-                      {isAdmin ? "Manage Platform" : "Make a Difference"}
+                      {isAdmin
+                        ? "Manage Platform"
+                        : "Make a Difference"}
                     </h2>
 
                     {isAdmin ? (
@@ -479,6 +640,14 @@ export default function Dashboard() {
                           title="Browse Requests"
                           description="Find people who need blood"
                         />
+                        {isVolunteer && (
+                          <QuickAction
+                            href="/dashboard/all-blood-donation-request"
+                            icon="♥"
+                            title="All Donation Requests"
+                            description="Review and update blood requests"
+                          />
+                        )}
                         <QuickAction
                           href="/dashboard/create-donation-request"
                           icon="＋"
@@ -755,8 +924,7 @@ export default function Dashboard() {
           margin-top: 12px;
         }
 
-        .create-button,
-        .empty-button {
+        .create-button {
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -770,8 +938,7 @@ export default function Dashboard() {
           white-space: nowrap;
         }
 
-        .create-button:hover,
-        .empty-button:hover { background: #a91837; }
+        .create-button:hover { background: #a91837; }
 
         .stats-grid {
           display: grid;
@@ -819,6 +986,117 @@ export default function Dashboard() {
         .stat-label {
           font-size: 11px;
           color: #9298a3;
+        }
+
+        .chart-card {
+          background: #fff;
+          border: 1px solid #eceef1;
+          border-radius: 13px;
+          padding: 25px;
+          margin-bottom: 27px;
+        }
+
+        .chart-heading {
+          margin-bottom: 25px;
+        }
+
+        .chart-heading h2 {
+          font-size: 19px;
+          margin: 0;
+        }
+
+        .chart-description {
+          color: #9298a3;
+          font-size: 12px;
+          margin: 8px 0 0;
+        }
+
+        .chart-total {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          text-align: right;
+        }
+
+        .chart-total span {
+          color: #9298a3;
+          font-size: 11px;
+        }
+
+        .chart-total strong {
+          font-size: 24px;
+          color: #252936;
+        }
+
+        .chart-content {
+          display: flex;
+          flex-direction: column;
+          gap: 19px;
+        }
+
+        .chart-row {
+          display: grid;
+          grid-template-columns: 115px minmax(0, 1fr) 35px;
+          align-items: center;
+          gap: 15px;
+        }
+
+        .chart-label {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          color: #68717e;
+          font-size: 12px;
+        }
+
+        .chart-dot {
+          display: inline-block;
+          width: 9px;
+          height: 9px;
+          border-radius: 50%;
+          flex-shrink: 0;
+        }
+
+        .chart-yellow { background: #e5b544; }
+        .chart-blue { background: #438bd1; }
+        .chart-green { background: #26966a; }
+        .chart-pink { background: #c92345; }
+
+        .chart-track {
+          height: 12px;
+          overflow: hidden;
+          border-radius: 20px;
+          background: #f0f1f4;
+        }
+
+        .chart-bar {
+          height: 100%;
+          border-radius: 20px;
+          transition: width .5s ease;
+        }
+
+        .chart-value {
+          color: #444b58;
+          text-align: right;
+          font-size: 12px;
+        }
+
+        .chart-legend {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 18px;
+          border-top: 1px solid #f0f1f3;
+          margin-top: 25px;
+          padding-top: 17px;
+        }
+
+        .chart-legend span {
+          display: flex;
+          align-items: center;
+          gap: 7px;
+          color: #858b96;
+          font-size: 10px;
         }
 
         .dashboard-lower {
@@ -1126,6 +1404,16 @@ export default function Dashboard() {
 
           .stat-number { font-size: 22px; }
           .stat-label { font-size: 9px; }
+
+          .chart-card { padding: 16px; }
+
+          .chart-row {
+            grid-template-columns: 95px minmax(0, 1fr) 25px;
+            gap: 8px;
+          }
+
+          .chart-label { font-size: 10px; }
+          .chart-legend { gap: 12px; }
 
           .activity-card,
           .quick-card { padding: 16px; }

@@ -1,12 +1,13 @@
 ﻿
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import geoData from "../../data/bd-geocode.json";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
@@ -28,7 +29,7 @@ export default function SearchDonorsPage() {
   const [upazila, setUpazila] = useState("");
 
   const [donors, setDonors] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [searched, setSearched] = useState(false);
   const [selectedDonor, setSelectedDonor] = useState(null);
@@ -55,10 +56,18 @@ export default function SearchDonorsPage() {
     return Object.keys(selectedDistrict?.upazilas || {}).sort();
   }, [division, district]);
 
+  const clearPreviousResults = () => {
+    setDonors([]);
+    setSearched(false);
+    setError("");
+    setSelectedDonor(null);
+  };
+
   const fetchDonors = async (filters = {}) => {
     try {
       setLoading(true);
       setError("");
+      setDonors([]);
 
       const params = new URLSearchParams();
 
@@ -93,16 +102,12 @@ export default function SearchDonorsPage() {
     }
   };
 
-  useEffect(() => {
-    fetchDonors();
-  }, []);
-
-  const handleSearch = (e) => {
+  const handleSearch = async (e) => {
     e.preventDefault();
 
     setSearched(true);
 
-    fetchDonors({
+    await fetchDonors({
       bloodGroup,
       district,
       upazila,
@@ -113,11 +118,13 @@ export default function SearchDonorsPage() {
     setDivision(value);
     setDistrict("");
     setUpazila("");
+    clearPreviousResults();
   };
 
   const handleDistrictChange = (value) => {
     setDistrict(value);
     setUpazila("");
+    clearPreviousResults();
   };
 
   const handleReset = () => {
@@ -125,8 +132,12 @@ export default function SearchDonorsPage() {
     setDivision("");
     setDistrict("");
     setUpazila("");
+
+    setDonors([]);
+    setLoading(false);
+    setError("");
     setSearched(false);
-    fetchDonors();
+    setSelectedDonor(null);
   };
 
   return (
@@ -165,7 +176,10 @@ export default function SearchDonorsPage() {
                   <select
                     style={inputStyle}
                     value={bloodGroup}
-                    onChange={(e) => setBloodGroup(e.target.value)}
+                    onChange={(e) => {
+                      setBloodGroup(e.target.value);
+                      clearPreviousResults();
+                    }}
                   >
                     <option value="">All Blood Groups</option>
 
@@ -229,7 +243,10 @@ export default function SearchDonorsPage() {
                     style={inputStyle}
                     value={upazila}
                     disabled={!district}
-                    onChange={(e) => setUpazila(e.target.value)}
+                    onChange={(e) => {
+                      setUpazila(e.target.value);
+                      clearPreviousResults();
+                    }}
                   >
                     <option value="">
                       {district
@@ -255,25 +272,32 @@ export default function SearchDonorsPage() {
                   Reset Filters
                 </button>
 
-                <button type="submit" className="search-btn">
-                  <span>⌕</span> Search Donors
+                <button
+                  type="submit"
+                  className="search-btn"
+                  disabled={loading}
+                >
+                  <span>⌕</span>
+                  {loading ? "Searching..." : "Search Donors"}
                 </button>
               </div>
             </form>
           </div>
 
-          <div className="results-heading">
-            <div>
-              <span className="section-label">AVAILABLE DONORS</span>
-              <h2>Donors Near You</h2>
-            </div>
+          {searched && (
+            <div className="results-heading">
+              <div>
+                <span className="section-label">AVAILABLE DONORS</span>
+                <h2>Donors Near You</h2>
+              </div>
 
-            {!loading && (
-              <span className="result-count">
-                {donors.length} Donors Found
-              </span>
-            )}
-          </div>
+              {!loading && (
+                <span className="result-count">
+                  {donors.length} Donors Found
+                </span>
+              )}
+            </div>
+          )}
 
           {error && <div className="error-message">{error}</div>}
 
@@ -282,7 +306,7 @@ export default function SearchDonorsPage() {
               <div className="loader" />
               <p>Finding available donors...</p>
             </div>
-          ) : donors.length > 0 ? (
+          ) : searched && donors.length > 0 ? (
             <div className="donor-grid">
               {donors.map((donor) => (
                 <article className="donor-card" key={donor._id}>
@@ -330,23 +354,33 @@ export default function SearchDonorsPage() {
                 </article>
               ))}
             </div>
-          ) : (
+          ) : searched && !error ? (
             <div className="empty-state">
               <div className="empty-icon">♡</div>
 
               <h3>No Donors Found</h3>
 
               <p>
-                {searched
-                  ? "No active donors match your selected filters. Try another blood group or location."
-                  : "There are currently no active donors available."}
+                No active donors match your selected filters.
+                Try another blood group or location.
               </p>
 
               <button onClick={handleReset}>
-                Show All Donors
+                Reset Search
               </button>
             </div>
-          )}
+          ) : !searched ? (
+            <div className="empty-state initial-state">
+              <div className="empty-icon">⌕</div>
+
+              <h3>Find Your Blood Donor</h3>
+
+              <p>
+                Select a blood group and location above, then click
+                Search Donors to find available blood donors.
+              </p>
+            </div>
+          ) : null}
         </section>
       </main>
 
@@ -568,6 +602,11 @@ export default function SearchDonorsPage() {
           cursor: pointer;
         }
 
+        .filter-actions button:disabled {
+          opacity: .6;
+          cursor: not-allowed;
+        }
+
         .reset-btn {
           border: 1px solid #ddd;
           background: white;
@@ -745,6 +784,12 @@ export default function SearchDonorsPage() {
           padding: 55px 20px;
           border-radius: 16px;
           color: #777;
+        }
+
+        .initial-state {
+          margin-top: 25px;
+          border: 1px dashed #e7c4cc;
+          background: #fff;
         }
 
         .loader {
