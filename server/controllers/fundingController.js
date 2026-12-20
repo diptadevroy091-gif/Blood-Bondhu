@@ -71,10 +71,8 @@ const verifyFundingPayment = async (req, res) => {
       });
     }
 
-    // Retrieve Stripe Checkout Session
     const session = await stripe.checkout.sessions.retrieve(sessionId);
 
-    // Verify payment owner
     if (session.metadata?.userId !== req.user._id.toString()) {
       return res.status(403).json({
         success: false,
@@ -82,7 +80,6 @@ const verifyFundingPayment = async (req, res) => {
       });
     }
 
-    // Verify payment status
     if (session.payment_status !== "paid") {
       return res.status(400).json({
         success: false,
@@ -90,11 +87,10 @@ const verifyFundingPayment = async (req, res) => {
       });
     }
 
-    // Verify Payment Intent
     const paymentIntentId =
       typeof session.payment_intent === "string"
         ? session.payment_intent
-        : session.payment_intent?._id?.toString();
+        : session.payment_intent?.id;
 
     if (!paymentIntentId) {
       return res.status(400).json({
@@ -103,7 +99,6 @@ const verifyFundingPayment = async (req, res) => {
       });
     }
 
-    // Atomic upsert prevents duplicate funding records
     let funding;
 
     try {
@@ -128,7 +123,6 @@ const verifyFundingPayment = async (req, res) => {
         }
       );
     } catch (dbError) {
-      // Another simultaneous request may have inserted the same payment
       if (dbError.code === 11000) {
         funding = await Funding.findOne({ paymentIntentId });
 
@@ -140,7 +134,6 @@ const verifyFundingPayment = async (req, res) => {
       }
     }
 
-    // Ensure this payment record belongs to the logged-in user
     if (funding.user.toString() !== req.user._id.toString()) {
       return res.status(403).json({
         success: false,
@@ -197,31 +190,36 @@ const getTotalFunding = async (req, res) => {
 // Get All Funding Records
 const getAllFundings = async (req, res) => {
   try {
-    const fundings = await Funding.find()
-      .populate("user", "name email avatar")
-      .sort({ createdAt: -1 });
+    // Run both database queries simultaneously
+    const [fundings, totalResult] = await Promise.all([
+      Funding.find({ paymentStatus: "paid" })
+        .select("user name amount createdAt paymentStatus")
+        .populate("user", "name avatar")
+        .sort({ createdAt: -1 })
+        .lean(),
 
-    const totalFunding = await Funding.aggregate([
-      {
-        $match: {
-          paymentStatus: "paid",
+      Funding.aggregate([
+        {
+          $match: {
+            paymentStatus: "paid",
+          },
         },
-      },
-      {
-        $group: {
-          _id: null,
-          total: { $sum: "$amount" },
+        {
+          $group: {
+            _id: null,
+            total: { $sum: "$amount" },
+          },
         },
-      },
+      ]),
     ]);
 
     return res.status(200).json({
       success: true,
       fundings,
-      totalFunding: totalFunding[0]?.total || 0,
+      totalFunding: totalResult[0]?.total || 0,
     });
   } catch (error) {
-    console.error("Get Fundings Error:", error.message);
+    console.error("Get Fundings Error:", error);
 
     return res.status(500).json({
       success: false,
