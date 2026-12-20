@@ -13,8 +13,10 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState("login");
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
   const menuRef = useRef(null);
+  const profileRef = useRef(null);
 
   useEffect(() => {
     const loadUser = () => {
@@ -26,11 +28,8 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
       }
     };
 
-    if (user) {
-      setCurrentUser(user);
-    } else {
-      loadUser();
-    }
+    if (user) setCurrentUser(user);
+    else loadUser();
 
     window.addEventListener("storage", loadUser);
     window.addEventListener("focus", loadUser);
@@ -42,16 +41,24 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
   }, [user]);
 
   useEffect(() => {
-    if (!menuOpen) return;
-
     const handleOutsideClick = (event) => {
       if (menuRef.current && !menuRef.current.contains(event.target)) {
         setMenuOpen(false);
       }
+
+      if (
+        profileRef.current &&
+        !profileRef.current.contains(event.target)
+      ) {
+        setProfileMenuOpen(false);
+      }
     };
 
     const handleEscape = (event) => {
-      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        setProfileMenuOpen(false);
+      }
     };
 
     document.addEventListener("mousedown", handleOutsideClick);
@@ -63,7 +70,7 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
       document.removeEventListener("touchstart", handleOutsideClick);
       document.removeEventListener("keydown", handleEscape);
     };
-  }, [menuOpen]);
+  }, []);
 
   const displayName =
     currentUser?.name ||
@@ -110,10 +117,7 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
   };
 
   const handleAuthSuccess = (successMessage, loggedInUser) => {
-    if (loggedInUser) {
-      setCurrentUser(loggedInUser);
-    }
-
+    if (loggedInUser) setCurrentUser(loggedInUser);
     setAuthModalOpen(false);
     window.dispatchEvent(new Event("storage"));
   };
@@ -129,37 +133,23 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
     window.dispatchEvent(new Event("bloodbondhu:logout"));
 
     setCurrentUser(null);
-    closeMenu();
+    setMenuOpen(false);
+    setProfileMenuOpen(false);
+
     onLogout?.();
     router.push("/");
   };
 
   const navLinks = [
-    {
-      href: "/search",
-      label: "Find Donors",
-      icon: "♡",
-    },
-    {
-      href: "/donation-requests",
-      label: "Donation Requests",
-      icon: "♥",
-    },
+    { href: "/search", label: "Find Donors", icon: "♡" },
+    { href: "/donation-requests", label: "Donation Requests", icon: "♥" },
     ...(currentUser
-      ? [
-          {
-            href: "/dashboard/funding",
-            label: "Funding",
-            icon: "৳",
-          },
-        ]
+      ? [{ href: "/dashboard/funding", label: "Funding", icon: "৳" }]
       : []),
   ];
 
   const avatarStyle = avatar
-    ? {
-        backgroundImage: `url("${avatar}")`,
-      }
+    ? { backgroundImage: `url("${avatar}")` }
     : {};
 
   return (
@@ -187,21 +177,62 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
                 Dashboard ↗
               </Link>
 
-              <Link
-                href="/dashboard/profile"
-                className="bb-profile-fixed"
-              >
-                <span className="bb-avatar-fixed" style={avatarStyle}>
-                  {!avatar && firstName.charAt(0).toUpperCase()}
-                </span>
+              <div className="bb-profile-dropdown" ref={profileRef}>
+                <button
+                  type="button"
+                  className="bb-profile-pill"
+                  onClick={() =>
+                    setProfileMenuOpen((previous) => !previous)
+                  }
+                  aria-expanded={profileMenuOpen}
+                >
+                  <span className="bb-profile-avatar" style={avatarStyle}>
+                    {!avatar && firstName.charAt(0).toUpperCase()}
+                  </span>
 
-                <strong className="bb-name-fixed">{firstName}</strong>
-              </Link>
+                  <span className="bb-profile-name">
+                    {displayName}
+                  </span>
 
+                  <span
+                    className={`bb-profile-chevron ${
+                      profileMenuOpen ? "rotated" : ""
+                    }`}
+                  >
+                    ▾
+                  </span>
+                </button>
+
+                <div
+                  className={`bb-profile-dropdown-menu ${
+                    profileMenuOpen ? "open" : ""
+                  }`}
+                >
+                  <Link
+                    href="/dashboard/profile"
+                    onClick={() => setProfileMenuOpen(false)}
+                  >
+                    ♙ My Profile
+                  </Link>
+
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setProfileMenuOpen(false)}
+                  >
+                    ▦ My Dashboard
+                  </Link>
+
+                  <button type="button" onClick={handleLogout}>
+                    ↗ Sign out
+                  </button>
+                </div>
+              </div>
+
+              {/* Always visible Sign out button */}
               <button
-                onClick={handleLogout}
-                className="bb-signout-fixed"
                 type="button"
+                className="bb-signout-fixed"
+                onClick={handleLogout}
               >
                 Sign out
               </button>
@@ -268,10 +299,7 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
               {currentUser ? (
                 <>
                   <div className="bb-mobile-user">
-                    <span
-                      className="bb-avatar-fixed"
-                      style={avatarStyle}
-                    >
+                    <span className="bb-mobile-avatar" style={avatarStyle}>
                       {!avatar && firstName.charAt(0).toUpperCase()}
                     </span>
 
@@ -284,7 +312,7 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
                   <Link
                     href="/dashboard"
                     onClick={closeMenu}
-                    className="bb-mobile-link bb-account-link"
+                    className="bb-mobile-link"
                   >
                     <span className="bb-link-icon">▦</span>
                     <span className="bb-link-label">My Dashboard</span>
@@ -294,7 +322,7 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
                   <Link
                     href="/dashboard/profile"
                     onClick={closeMenu}
-                    className="bb-mobile-link bb-account-link"
+                    className="bb-mobile-link"
                   >
                     <span className="bb-link-icon">♙</span>
                     <span className="bb-link-label">My Profile</span>
@@ -351,10 +379,10 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
           min-height: 82px;
           padding: 12px 3%;
           box-sizing: border-box;
-          display: flex !important;
-          flex-direction: row !important;
-          flex-wrap: nowrap !important;
-          align-items: center !important;
+          display: flex;
+          flex-direction: row;
+          flex-wrap: nowrap;
+          align-items: center;
           justify-content: space-between;
           gap: 18px;
           background: #fff;
@@ -365,9 +393,8 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
         }
 
         .bb-brand-fixed {
-          display: inline-flex !important;
-          flex-direction: row !important;
-          align-items: center !important;
+          display: inline-flex;
+          align-items: center;
           gap: 9px;
           flex: 0 0 auto;
           white-space: nowrap;
@@ -375,9 +402,9 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
         }
 
         .bb-brand-icon-fixed {
-          display: inline-flex !important;
-          align-items: center !important;
-          justify-content: center !important;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
           width: 48px;
           height: 48px;
           min-width: 48px;
@@ -390,7 +417,7 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
         }
 
         .bb-brand-text-fixed {
-          display: inline-block !important;
+          display: inline-block;
           white-space: nowrap;
           color: #171717;
           font-family: Arial, Helvetica, sans-serif;
@@ -405,10 +432,10 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
         }
 
         .bb-navigation-fixed {
-          display: flex !important;
-          flex-direction: row !important;
-          flex-wrap: nowrap !important;
-          align-items: center !important;
+          display: flex;
+          flex-direction: row;
+          flex-wrap: nowrap;
+          align-items: center;
           justify-content: center;
           gap: 25px;
           flex: 1 1 auto;
@@ -428,81 +455,89 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
         }
 
         .bb-account-fixed {
-          display: flex !important;
-          flex-direction: row !important;
-          flex-wrap: nowrap !important;
-          align-items: center !important;
+          display: inline-flex;
+          flex-direction: row;
+          flex-wrap: nowrap;
+          align-items: center;
           justify-content: flex-end;
-          gap: 13px;
+          gap: 12px;
           flex: 0 0 auto;
-          width: max-content;
-          min-width: max-content;
           white-space: nowrap;
         }
 
         .bb-dashboard-fixed {
-          display: inline-flex !important;
+          display: inline-flex;
           align-items: center;
+          justify-content: center;
           color: #222;
           font-size: 14px;
           font-weight: 650;
+          line-height: 1.2;
           text-decoration: none;
           white-space: nowrap;
         }
 
-        .bb-navbar-fixed .bb-profile-fixed {
+        .bb-profile-dropdown {
+          position: relative;
+          display: inline-flex;
+          align-items: center;
+          flex: 0 0 auto;
+        }
+
+        .bb-profile-pill {
           display: inline-flex !important;
           flex-direction: row !important;
           flex-wrap: nowrap !important;
           align-items: center !important;
-          justify-content: flex-start !important;
-          gap: 9px !important;
-          flex: 0 0 auto !important;
+          justify-content: center !important;
+          gap: 10px !important;
+          height: 56px !important;
+          min-height: 56px !important;
           width: max-content !important;
-          min-width: max-content !important;
-          height: 44px !important;
-          padding: 0 !important;
+          padding: 5px 13px 5px 6px !important;
           margin: 0 !important;
+          border: 1px solid #e8e8e8 !important;
+          border-radius: 999px !important;
+          background: #fff !important;
+          color: #222 !important;
+          cursor: pointer;
           box-sizing: border-box !important;
-          text-decoration: none !important;
+          font-family: Arial, Helvetica, sans-serif !important;
           white-space: nowrap !important;
-          overflow: visible !important;
+          line-height: 1 !important;
         }
 
-        .bb-navbar-fixed .bb-avatar-fixed {
+        .bb-profile-avatar {
           display: inline-flex !important;
-          position: relative !important;
-          flex-direction: row !important;
+          flex: 0 0 42px !important;
           align-items: center !important;
           justify-content: center !important;
-          flex: 0 0 42px !important;
           width: 42px !important;
           height: 42px !important;
           min-width: 42px !important;
           min-height: 42px !important;
           max-width: 42px !important;
           max-height: 42px !important;
-          box-sizing: border-box !important;
-          margin: 0 !important;
-          padding: 0 !important;
-          border: 1px solid #eee !important;
-          border-radius: 50% !important;
-          overflow: hidden !important;
+          border: 1px solid #eee;
+          border-radius: 50%;
+          overflow: hidden;
+          box-sizing: border-box;
           background-color: #f3e9e9;
-          background-position: center !important;
-          background-size: cover !important;
-          background-repeat: no-repeat !important;
+          background-position: center;
+          background-size: cover;
+          background-repeat: no-repeat;
           color: #bd2343;
           font-size: 15px;
           font-weight: 700;
           line-height: 1;
         }
 
-        .bb-navbar-fixed .bb-name-fixed {
-          display: inline-block !important;
+        .bb-profile-name {
+          display: inline-flex !important;
           flex: 0 0 auto !important;
-          width: auto !important;
-          min-width: max-content !important;
+          align-items: center !important;
+          align-self: center !important;
+          height: auto !important;
           margin: 0 !important;
           padding: 0 !important;
           color: #222 !important;
@@ -511,19 +546,93 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
           font-weight: 700 !important;
           line-height: 1.2 !important;
           white-space: nowrap !important;
-          transform: translateY(-4px) !important;
+          vertical-align: middle !important;
         }
 
+        .bb-profile-chevron {
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          color: #777;
+          font-size: 13px;
+          transition: transform 0.2s ease;
+        }
+
+        .bb-profile-chevron.rotated {
+          transform: rotate(180deg);
+        }
+
+        .bb-profile-dropdown-menu {
+          position: absolute;
+          top: calc(100% + 10px);
+          right: 0;
+          width: 190px;
+          padding: 7px;
+          border: 1px solid #eee;
+          border-radius: 13px;
+          background: #fff;
+          box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+          display: none;
+          flex-direction: column;
+          gap: 3px;
+          z-index: 1500;
+        }
+
+        .bb-profile-dropdown-menu.open {
+          display: flex;
+        }
+
+        .bb-profile-dropdown-menu a,
+        .bb-profile-dropdown-menu button {
+          display: flex;
+          align-items: center;
+          width: 100%;
+          min-height: 39px;
+          padding: 9px 11px;
+          border: 0;
+          border-radius: 8px;
+          background: transparent;
+          color: #444;
+          text-decoration: none;
+          text-align: left;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .bb-profile-dropdown-menu a:hover,
+        .bb-profile-dropdown-menu button:hover {
+          background: #fff0f3;
+          color: #c92345;
+        }
+
+        /* Always visible desktop Sign out */
         .bb-signout-fixed {
           display: inline-flex !important;
-          align-items: center;
-          flex: 0 0 auto;
-          border: none;
-          background: transparent;
-          color: #777;
-          cursor: pointer;
-          font-size: 13px;
-          white-space: nowrap;
+          align-items: center !important;
+          justify-content: center !important;
+          flex: 0 0 auto !important;
+          width: auto !important;
+          min-width: max-content !important;
+          min-height: 42px !important;
+          padding: 0 5px !important;
+          margin: 0 !important;
+          border: 0 !important;
+          border-radius: 0 !important;
+          background: transparent !important;
+          color: #777 !important;
+          font-family: Arial, Helvetica, sans-serif !important;
+          font-size: 13px !important;
+          font-weight: 600 !important;
+          line-height: 1.2 !important;
+          white-space: nowrap !important;
+          cursor: pointer !important;
+          visibility: visible !important;
+          opacity: 1 !important;
+        }
+
+        .bb-signout-fixed:hover {
+          color: #c92345 !important;
         }
 
         .bb-login-fixed {
@@ -551,13 +660,6 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
           display: none;
         }
 
-        /* Desktop only: move profile avatar slightly down */
-        @media (min-width: 761px) {
-          .bb-account-fixed .bb-avatar-fixed {
-            top: 3px !important;
-          }
-        }
-
         @media (max-width: 1100px) and (min-width: 761px) {
           .bb-navbar-fixed {
             gap: 10px;
@@ -578,26 +680,34 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
           }
 
           .bb-account-fixed {
-            gap: 8px;
+            gap: 7px;
           }
 
-          .bb-dashboard-fixed,
-          .bb-name-fixed {
-            font-size: 12px !important;
+          .bb-dashboard-fixed {
+            font-size: 12px;
+          }
+
+          .bb-profile-pill {
+            height: 44px !important;
+            min-height: 44px !important;
+            gap: 6px !important;
+            padding: 4px 9px 4px 4px !important;
+          }
+
+          .bb-profile-avatar {
+            width: 34px !important;
+            height: 34px !important;
+            min-width: 34px !important;
+            min-height: 34px !important;
+            flex-basis: 34px !important;
+          }
+
+          .bb-profile-name {
+            font-size: 11px !important;
           }
 
           .bb-signout-fixed {
-            font-size: 11px;
-          }
-
-          .bb-navbar-fixed .bb-avatar-fixed {
-            width: 35px !important;
-            height: 35px !important;
-            min-width: 35px !important;
-            min-height: 35px !important;
-            max-width: 35px !important;
-            max-height: 35px !important;
-            flex-basis: 35px !important;
+            font-size: 11px !important;
           }
         }
 
@@ -818,9 +928,25 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
             display: flex !important;
             flex-direction: row !important;
             align-items: center !important;
-            justify-content: flex-start !important;
             gap: 9px !important;
             padding: 2px 3px 9px;
+          }
+
+          .bb-mobile-avatar {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 42px;
+            width: 42px;
+            height: 42px;
+            border: 1px solid #eee;
+            border-radius: 50%;
+            overflow: hidden;
+            background-color: #f3e9e9;
+            background-position: center;
+            background-size: cover;
+            color: #bd2343;
+            font-weight: 700;
           }
 
           .bb-mobile-user-info {
@@ -844,10 +970,6 @@ export default function Navbar({ onLogin, onRegister, user, onLogout }) {
             color: #999;
             font-size: 10px;
             text-transform: capitalize;
-          }
-
-          .bb-account-link {
-            min-height: 36px;
           }
 
           .bb-mobile-signout {

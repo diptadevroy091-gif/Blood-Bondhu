@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
@@ -20,6 +21,8 @@ const UPAZILA_URL =
 export default function MyProfilePage() {
   const router = useRouter();
   const fileInputRef = useRef(null);
+  const noticeTimerRef = useRef(null);
+  const previewObjectUrlRef = useRef(null);
 
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -42,10 +45,61 @@ export default function MyProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [notice, setNotice] = useState("");
 
-  const showNotice = (message) => {
+  // Toast notification
+  const showNotice = useCallback((message) => {
     setNotice(message);
-    window.setTimeout(() => setNotice(""), 3500);
-  };
+
+    if (noticeTimerRef.current) {
+      window.clearTimeout(noticeTimerRef.current);
+    }
+
+    noticeTimerRef.current = window.setTimeout(() => {
+      setNotice("");
+      noticeTimerRef.current = null;
+    }, 3500);
+  }, []);
+
+  // Preview image cleanup
+  const updatePreview = useCallback((value) => {
+    if (previewObjectUrlRef.current) {
+      URL.revokeObjectURL(previewObjectUrlRef.current);
+      previewObjectUrlRef.current = null;
+    }
+
+    setPreview(value || "");
+  }, []);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current) {
+        window.clearTimeout(noticeTimerRef.current);
+      }
+
+      if (previewObjectUrlRef.current) {
+        URL.revokeObjectURL(previewObjectUrlRef.current);
+      }
+    };
+  }, []);
+
+  // Sync user data with localStorage
+  const syncSavedUser = useCallback((updatedUser) => {
+    try {
+      const savedUser = localStorage.getItem("bloodbondhu-user");
+      const previousUser = savedUser ? JSON.parse(savedUser) : {};
+
+      localStorage.setItem(
+        "bloodbondhu-user",
+        JSON.stringify({
+          ...previousUser,
+          ...updatedUser,
+          id: updatedUser._id || updatedUser.id || previousUser.id,
+        })
+      );
+    } catch (error) {
+      console.error("Could not sync saved user:", error);
+    }
+  }, []);
 
   // Load Bangladesh districts and upazilas
   useEffect(() => {
@@ -79,7 +133,7 @@ export default function MyProfilePage() {
         }
       } catch (error) {
         if (!cancelled) {
-          showNotice(error.message);
+          showNotice(error.message || "Could not load location data.");
         }
       } finally {
         if (!cancelled) {
@@ -93,8 +147,9 @@ export default function MyProfilePage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [showNotice]);
 
+  // Fetch profile
   const fetchProfile = useCallback(async () => {
     try {
       const token = localStorage.getItem("bloodbondhu-token");
@@ -110,10 +165,14 @@ export default function MyProfilePage() {
         },
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         throw new Error(data.message || "Could not load profile.");
+      }
+
+      if (!data.user) {
+        throw new Error("Profile information was not found.");
       }
 
       const currentUser = data.user;
@@ -128,27 +187,16 @@ export default function MyProfilePage() {
         upazila: currentUser.upazila || "",
       });
 
-      setPreview(currentUser.avatar || "");
-
-      const previousUser = localStorage.getItem("bloodbondhu-user");
-
-      if (previousUser) {
-        localStorage.setItem(
-          "bloodbondhu-user",
-          JSON.stringify({
-            ...JSON.parse(previousUser),
-            ...currentUser,
-            id: currentUser._id || currentUser.id,
-          })
-        );
-      }
+      updatePreview(currentUser.avatar || "");
+      syncSavedUser(currentUser);
     } catch (error) {
-      showNotice(error.message);
+      showNotice(error.message || "Could not load profile.");
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, [router, showNotice, updatePreview, syncSavedUser]);
 
+  // Authentication check
   useEffect(() => {
     const token = localStorage.getItem("bloodbondhu-token");
     const savedUser = localStorage.getItem("bloodbondhu-user");
@@ -171,6 +219,7 @@ export default function MyProfilePage() {
   const isAdmin = user?.role === "admin";
   const isVolunteer = user?.role === "volunteer";
 
+  // Filter upazilas by selected district
   const filteredUpazilas = upazilas.filter((item) => {
     const selectedDistrict = districts.find(
       (district) =>
@@ -182,6 +231,7 @@ export default function MyProfilePage() {
       : false;
   });
 
+  // Start editing
   const startEditing = () => {
     setForm({
       name: profile.name || "",
@@ -190,11 +240,17 @@ export default function MyProfilePage() {
       upazila: profile.upazila || "",
     });
 
-    setPreview(profile.avatar || "");
+    updatePreview(profile.avatar || "");
     setSelectedFile(null);
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+
     setIsEditing(true);
   };
 
+  // Cancel editing
   const cancelEditing = () => {
     setForm({
       name: profile.name || "",
@@ -203,11 +259,17 @@ export default function MyProfilePage() {
       upazila: profile.upazila || "",
     });
 
-    setPreview(profile.avatar || "");
+    updatePreview(profile.avatar || "");
     setSelectedFile(null);
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+
     setIsEditing(false);
   };
 
+  // Handle form changes
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -217,6 +279,7 @@ export default function MyProfilePage() {
     }));
   };
 
+  // Handle avatar selection
   const handleAvatarChange = (e) => {
     const file = e.target.files?.[0];
 
@@ -234,10 +297,18 @@ export default function MyProfilePage() {
       return;
     }
 
+    if (previewObjectUrlRef.current) {
+      URL.revokeObjectURL(previewObjectUrlRef.current);
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+
+    previewObjectUrlRef.current = objectUrl;
     setSelectedFile(file);
-    setPreview(URL.createObjectURL(file));
+    setPreview(objectUrl);
   };
 
+  // Update profile
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -255,6 +326,13 @@ export default function MyProfilePage() {
       setSaving(true);
 
       const token = localStorage.getItem("bloodbondhu-token");
+
+      if (!token) {
+        showNotice("Your session has expired. Please sign in again.");
+        router.push("/");
+        return;
+      }
+
       const formData = new FormData();
 
       formData.append("name", form.name.trim());
@@ -274,10 +352,14 @@ export default function MyProfilePage() {
         body: formData,
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         throw new Error(data.message || "Profile update failed.");
+      }
+
+      if (!data.user) {
+        throw new Error("Updated profile information was not returned.");
       }
 
       const updatedUser = data.user;
@@ -292,26 +374,19 @@ export default function MyProfilePage() {
         upazila: updatedUser.upazila || "",
       });
 
-      setPreview(updatedUser.avatar || "");
+      updatePreview(updatedUser.avatar || "");
       setSelectedFile(null);
       setIsEditing(false);
 
-      const savedUser = localStorage.getItem("bloodbondhu-user");
-
-      if (savedUser) {
-        localStorage.setItem(
-          "bloodbondhu-user",
-          JSON.stringify({
-            ...JSON.parse(savedUser),
-            ...updatedUser,
-            id: updatedUser._id || updatedUser.id,
-          })
-        );
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
       }
+
+      syncSavedUser(updatedUser);
 
       showNotice("Profile updated successfully!");
     } catch (error) {
-      showNotice(error.message);
+      showNotice(error.message || "Profile update failed.");
     } finally {
       setSaving(false);
     }
@@ -353,14 +428,11 @@ export default function MyProfilePage() {
               <span>＋</span> Create Donation Request
             </Link>
 
-            <Link
-              href="/dashboard/profile"
-              className="sidebar-link active"
-            >
+            <Link href="/dashboard/profile" className="sidebar-link active">
               <span>♙</span> My Profile
             </Link>
 
-            <Link href="/funding" className="sidebar-link">
+            <Link href="/dashboard/funding" className="sidebar-link">
               <span>৳</span> Funding
             </Link>
 
@@ -650,9 +722,7 @@ export default function MyProfilePage() {
                             value={form.upazila}
                             onChange={handleChange}
                             required
-                            disabled={
-                              !form.district || loadingLocations
-                            }
+                            disabled={!form.district || loadingLocations}
                           >
                             <option value="">
                               {!form.district
@@ -1455,10 +1525,12 @@ export default function MyProfilePage() {
           cursor: pointer;
         }
 
+        /* Toast: horizontally centered */
         .notice-toast {
           position: fixed;
-          right: 25px;
+          left: 50%;
           top: 90px;
+          transform: translateX(-50%);
           z-index: 5000;
           background: #292929;
           color: white;
@@ -1466,9 +1538,11 @@ export default function MyProfilePage() {
           padding: 14px 20px;
           font-size: 13px;
           box-shadow: 0 8px 30px #0002;
-          max-width: calc(100vw - 40px);
+          width: max-content;
+          max-width: calc(100vw - 30px);
           display: flex;
           align-items: center;
+          justify-content: center;
           gap: 10px;
         }
 
@@ -1601,9 +1675,12 @@ export default function MyProfilePage() {
           }
 
           .notice-toast {
-            right: 12px;
-            left: 12px;
+            left: 50%;
+            right: auto;
             top: 75px;
+            transform: translateX(-50%);
+            width: max-content;
+            max-width: calc(100vw - 30px);
           }
         }
       `}</style>
