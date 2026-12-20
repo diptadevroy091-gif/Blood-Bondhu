@@ -2,10 +2,18 @@
 const User = require("../models/User");
 const uploadImage = require("../utils/uploadImage");
 
+const ALLOWED_BLOOD_GROUPS = [
+  "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-",
+];
+
+const MAX_FIELD_LENGTH = 100;
+
 // Get logged-in user's profile
 exports.getMyProfile = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id).select("-password");
+    const user = await User.findById(req.user._id)
+      .select("-password")
+      .lean();
 
     if (!user) {
       return res.status(404).json({
@@ -33,18 +41,26 @@ exports.updateMyProfile = async (req, res) => {
   try {
     const { name, bloodGroup, district, upazila } = req.body;
 
-    if (!name || !bloodGroup || !district || !upazila) {
-      return res.status(400).json({
-        success: false,
-        message: "Name, blood group, district and upazila are required.",
-      });
+    const fields = {
+      name,
+      district,
+      upazila,
+    };
+
+    for (const [field, value] of Object.entries(fields)) {
+      if (
+        typeof value !== "string" ||
+        !value.trim() ||
+        value.trim().length > MAX_FIELD_LENGTH
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: `Please provide a valid ${field}.`,
+        });
+      }
     }
 
-    const allowedBloodGroups = [
-      "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-",
-    ];
-
-    if (!allowedBloodGroups.includes(bloodGroup)) {
+    if (!ALLOWED_BLOOD_GROUPS.includes(bloodGroup)) {
       return res.status(400).json({
         success: false,
         message: "Invalid blood group.",
@@ -58,8 +74,15 @@ exports.updateMyProfile = async (req, res) => {
       upazila: upazila.trim(),
     };
 
-    // Upload a new avatar only when the user selects one
+    // Upload avatar only when a new image is selected
     if (req.file) {
+      if (!req.file.mimetype?.startsWith("image/")) {
+        return res.status(400).json({
+          success: false,
+          message: "Please upload a valid image.",
+        });
+      }
+
       updateData.avatar = await uploadImage(req.file.buffer);
     }
 
@@ -87,9 +110,16 @@ exports.updateMyProfile = async (req, res) => {
   } catch (error) {
     console.error("Update Profile Error:", error);
 
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid profile information.",
+      });
+    }
+
     return res.status(500).json({
       success: false,
-      message: error.message || "Profile update failed.",
+      message: "Profile update failed.",
     });
   }
 };
