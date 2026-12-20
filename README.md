@@ -1,32 +1,136 @@
-# BloodBondhu - Blood Donation Application
+# 🩸 BloodBondhu – Blood Donation Platform
 
-BloodBondhu is a blood donation platform that connects blood donors with people who need blood.
+BloodBondhu is a full-stack blood donation platform that connects blood donors with people who need blood. It helps users find donors, manage donation requests, and support the platform through online funding.
 
-## Features
-- User registration and login
-- Admin, Donor and Volunteer dashboards
-- Search donors by blood group and location
-- Create and manage donation requests
-- Stripe Checkout funding system
-- Funding history and total funding overview
+🌐 **Live Website:** [https://blood-bondhu.vercel.app](https://blood-bondhu.vercel.app)
 
-## Technology Stack
-- Next.js, React, Tailwind CSS
-- Node.js, Express.js, MongoDB, Mongoose
-- JWT, ImageBB and Stripe
+⚙️ **Backend API:** [https://blood-bondhu.onrender.com](https://blood-bondhu.onrender.com)
 
-## Installation
-Clone: git clone https://github.com/diptadevroy091-gif/Blood-Bondhu.git
+## ✨ Features
 
-Backend: cd server; npm install; npm run dev
+- User registration and login.
+- Role-based dashboards for Admin, Donor, and Volunteer.
+- User profile management with profile image upload.
+- Admin user management and account status control.
+- Search donors by blood group, district, and upazila.
+- Create and manage blood donation requests.
+- Donation request status tracking.
+- Stripe Checkout payment integration.
+- Funding history and total funding overview.
+- AI-powered BloodBondhu Assistant chatbot.
+- Responsive design for desktop and mobile devices.
 
-Frontend: cd client; npm install; npm run dev
+## 🛠️ Technology Stack
 
-Frontend: http://localhost:3000
-Backend: http://localhost:5000
+**Frontend**
 
-## Environment Variables
-Create server/.env with PORT, CLIENT_URL, MONGODB_URI, JWT_SECRET, IMGBB_API_KEY and STRIPE_SECRET_KEY. Never upload secret values.
+- Next.js
+- React
+- Tailwind CSS
+- JavaScript
 
-## Author
-Dipta Dev Roy
+**Backend**
+
+- Node.js
+- Express.js
+- MongoDB
+- Mongoose
+
+**Integrations**
+
+- JWT Authentication
+- ImageBB
+- Stripe
+- Groq AI
+
+**Deployment**
+
+- Vercel
+- Render
+- MongoDB Atlas
+
+## 📁 Project Structure
+
+```text
+Blood-Bondhu/
+├── client/
+│   ├── app/
+│   ├── components/
+│   ├── public/
+│   └── package.json
+│
+├── server/
+│   ├── controllers/
+│   ├── models/
+│   ├── routes/
+│   ├── middleware/
+│   ├── utils/
+│   ├── scripts/
+│   └── package.json
+│
+└── README.md
+```
+
+## 🚀 Installation & Setup
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/diptadevroy091-gif/Blood-Bondhu.git
+cd Blood-Bondhu
+```
+
+### 2. Backend Setup
+
+```bash
+cd server
+npm install
+npm run dev
+```
+
+Backend URL:
+
+`http://localhost:5000`
+
+### 3. Frontend Setup
+
+Open another terminal:
+
+```bash
+cd client
+npm install
+npm run dev
+```
+
+Frontend URL:
+
+`http://localhost:3000`
+
+## ⚙️ Configuration
+
+Configure the required application settings and credentials privately in your local environment files and deployment platform.
+
+**Security Notes:**
+
+- Never upload `.env` or `.env.local` files to GitHub.
+- Never expose API keys, database credentials, or JWT secrets.
+- Keep all private credentials secure.
+- Use environment variables for sensitive configuration.
+
+## 🌍 Live Deployment
+
+| Service  | URL                                                                    |
+| -------- | ---------------------------------------------------------------------- |
+| Frontend | [https://blood-bondhu.vercel.app](https://blood-bondhu.vercel.app)     |
+| Backend  | [https://blood-bondhu.onrender.com](https://blood-bondhu.onrender.com) |
+
+## 👨‍💻 Author
+
+**Dipta Dev Roy**
+
+- GitHub: [https://github.com/diptadevroy091-gif](https://github.com/diptadevroy091-gif)
+- LinkedIn: [https://www.linkedin.com/in/dipta-dev-roy-93ba81437/](https://www.linkedin.com/in/dipta-dev-roy-93ba81437/)
+
+---
+
+**BloodBondhu – Every Drop of Blood Can Save a Life.** ❤️
