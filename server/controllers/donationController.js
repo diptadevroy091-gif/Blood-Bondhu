@@ -1,5 +1,83 @@
 
+const mongoose = require("mongoose");
 const DonationRequest = require("../models/DonationRequest");
+
+const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+
+const ALLOWED_STATUSES = [
+  "pending",
+  "inprogress",
+  "done",
+  "canceled",
+];
+
+const ALLOWED_FIELDS = [
+  "recipientName",
+  "recipientDistrict",
+  "recipientUpazila",
+  "hospitalName",
+  "fullAddress",
+  "bloodGroup",
+  "donationDate",
+  "donationTime",
+  "requestMessage",
+];
+
+const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+const validateDonationData = (data, partial = false) => {
+  const errors = [];
+
+  const requiredFields = [
+    "recipientName",
+    "recipientDistrict",
+    "recipientUpazila",
+    "hospitalName",
+    "fullAddress",
+    "bloodGroup",
+    "donationDate",
+    "donationTime",
+    "requestMessage",
+  ];
+
+  requiredFields.forEach((field) => {
+    if (
+      (!partial || data[field] !== undefined) &&
+      (data[field] === null ||
+        data[field] === undefined ||
+        String(data[field]).trim() === "")
+    ) {
+      errors.push(`${field} is required.`);
+    }
+  });
+
+  if (
+    data.bloodGroup !== undefined &&
+    !BLOOD_GROUPS.includes(data.bloodGroup)
+  ) {
+    errors.push("Invalid blood group.");
+  }
+
+  if (data.donationDate !== undefined) {
+    const date = new Date(data.donationDate);
+
+    if (Number.isNaN(date.getTime())) {
+      errors.push("Invalid donation date.");
+    } else {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const selectedDate = new Date(date);
+      selectedDate.setHours(0, 0, 0, 0);
+
+      if (selectedDate < today) {
+        errors.push("Donation date cannot be in the past.");
+      }
+    }
+  }
+
+  return errors;
+};
 
 // Create Donation Request
 exports.createDonationRequest = async (req, res) => {
@@ -8,6 +86,16 @@ exports.createDonationRequest = async (req, res) => {
       return res.status(403).json({
         success: false,
         message: "Your account is not active.",
+      });
+    }
+
+    const validationErrors = validateDonationData(req.body);
+
+    if (validationErrors.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: validationErrors[0],
+        errors: validationErrors,
       });
     }
 
@@ -23,40 +111,23 @@ exports.createDonationRequest = async (req, res) => {
       requestMessage,
     } = req.body;
 
-    if (
-      !recipientName ||
-      !recipientDistrict ||
-      !recipientUpazila ||
-      !hospitalName ||
-      !fullAddress ||
-      !bloodGroup ||
-      !donationDate ||
-      !donationTime ||
-      !requestMessage
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide all required fields.",
-      });
-    }
-
     const request = await DonationRequest.create({
       requester: req.user._id,
       requesterName: req.user.name,
       requesterEmail: req.user.email,
-      recipientName,
-      recipientDistrict,
-      recipientUpazila,
-      hospitalName,
-      fullAddress,
+      recipientName: recipientName.trim(),
+      recipientDistrict: recipientDistrict.trim(),
+      recipientUpazila: recipientUpazila.trim(),
+      hospitalName: hospitalName.trim(),
+      fullAddress: fullAddress.trim(),
       bloodGroup,
       donationDate,
-      donationTime,
-      requestMessage,
+      donationTime: donationTime.trim(),
+      requestMessage: requestMessage.trim(),
       status: "pending",
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: "Donation request created successfully.",
       request,
@@ -64,7 +135,7 @@ exports.createDonationRequest = async (req, res) => {
   } catch (error) {
     console.error("Create Donation Request Error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Failed to create donation request.",
     });
@@ -76,6 +147,17 @@ exports.getPublicDonationRequests = async (req, res) => {
   try {
     const { bloodGroup } = req.query;
 
+    if (
+      bloodGroup &&
+      bloodGroup !== "All" &&
+      !BLOOD_GROUPS.includes(bloodGroup)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid blood group filter.",
+      });
+    }
+
     const filter = { status: "pending" };
 
     if (bloodGroup && bloodGroup !== "All") {
@@ -86,9 +168,10 @@ exports.getPublicDonationRequests = async (req, res) => {
       .sort({ createdAt: -1 })
       .select(
         "recipientName recipientDistrict recipientUpazila bloodGroup donationDate donationTime status createdAt"
-      );
+      )
+      .lean();
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       total: requests.length,
       requests,
@@ -96,7 +179,7 @@ exports.getPublicDonationRequests = async (req, res) => {
   } catch (error) {
     console.error("Get Public Requests Error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Failed to load donation requests.",
     });
@@ -106,6 +189,13 @@ exports.getPublicDonationRequests = async (req, res) => {
 // Get Single Request Details
 exports.getDonationRequestDetails = async (req, res) => {
   try {
+    if (!isValidId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid donation request ID.",
+      });
+    }
+
     const request = await DonationRequest.findById(req.params.id)
       .populate("requester", "name email avatar")
       .populate("donor", "name email avatar");
@@ -117,12 +207,14 @@ exports.getDonationRequestDetails = async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       request,
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("Get Request Details Error:", error);
+
+    return res.status(500).json({
       success: false,
       message: "Failed to load request details.",
     });
@@ -139,7 +231,7 @@ exports.getMyDonationRequests = async (req, res) => {
       ],
     }).sort({ createdAt: -1 });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       total: requests.length,
       requests,
@@ -147,7 +239,7 @@ exports.getMyDonationRequests = async (req, res) => {
   } catch (error) {
     console.error("Get My Donation Requests Error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Failed to load your donation requests.",
     });
@@ -157,6 +249,13 @@ exports.getMyDonationRequests = async (req, res) => {
 // Edit Donation Request
 exports.updateDonationRequest = async (req, res) => {
   try {
+    if (!isValidId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid donation request ID.",
+      });
+    }
+
     const request = await DonationRequest.findById(req.params.id);
 
     if (!request) {
@@ -184,33 +283,50 @@ exports.updateDonationRequest = async (req, res) => {
       });
     }
 
-    const allowedFields = [
-      "recipientName",
-      "recipientDistrict",
-      "recipientUpazila",
-      "hospitalName",
-      "fullAddress",
-      "bloodGroup",
-      "donationDate",
-      "donationTime",
-      "requestMessage",
-    ];
+    const updateData = {};
 
-    allowedFields.forEach((field) => {
+    ALLOWED_FIELDS.forEach((field) => {
       if (req.body[field] !== undefined) {
-        request[field] = req.body[field];
+        updateData[field] =
+          typeof req.body[field] === "string"
+            ? req.body[field].trim()
+            : req.body[field];
       }
     });
 
+    if (Object.keys(updateData).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "No valid fields provided for update.",
+      });
+    }
+
+    const validationErrors = validateDonationData(
+      updateData,
+      true
+    );
+
+    if (validationErrors.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: validationErrors[0],
+        errors: validationErrors,
+      });
+    }
+
+    Object.assign(request, updateData);
+
     await request.save();
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Donation request updated successfully.",
       request,
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("Update Donation Request Error:", error);
+
+    return res.status(500).json({
       success: false,
       message: "Failed to update donation request.",
     });
@@ -220,6 +336,13 @@ exports.updateDonationRequest = async (req, res) => {
 // Delete Donation Request
 exports.deleteDonationRequest = async (req, res) => {
   try {
+    if (!isValidId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid donation request ID.",
+      });
+    }
+
     const request = await DonationRequest.findById(req.params.id);
 
     if (!request) {
@@ -249,12 +372,14 @@ exports.deleteDonationRequest = async (req, res) => {
 
     await request.deleteOne();
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Donation request deleted successfully.",
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("Delete Donation Request Error:", error);
+
+    return res.status(500).json({
       success: false,
       message: "Failed to delete donation request.",
     });
@@ -271,41 +396,76 @@ exports.donateToRequest = async (req, res) => {
       });
     }
 
-    const request = await DonationRequest.findById(req.params.id);
-
-    if (!request) {
-      return res.status(404).json({
+    if (req.user.status !== "active") {
+      return res.status(403).json({
         success: false,
-        message: "Donation request not found.",
+        message: "Your account is not active.",
       });
     }
 
-    if (request.status !== "pending") {
+    if (!isValidId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid donation request ID.",
+      });
+    }
+
+    const request = await DonationRequest.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        status: "pending",
+        requester: { $ne: req.user._id },
+        donor: null,
+      },
+      {
+        $set: {
+          donor: req.user._id,
+          status: "inprogress",
+        },
+      },
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
+
+    if (!request) {
+      const existingRequest = await DonationRequest.findById(
+        req.params.id
+      );
+
+      if (!existingRequest) {
+        return res.status(404).json({
+          success: false,
+          message: "Donation request not found.",
+        });
+      }
+
+      if (
+        existingRequest.requester.toString() ===
+        req.user._id.toString()
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "You cannot donate to your own request.",
+        });
+      }
+
       return res.status(400).json({
         success: false,
         message: "This request is no longer available.",
       });
     }
 
-    if (request.requester.toString() === req.user._id.toString()) {
-      return res.status(400).json({
-        success: false,
-        message: "You cannot donate to your own request.",
-      });
-    }
-
-    request.donor = req.user._id;
-    request.status = "inprogress";
-
-    await request.save();
-
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "You have successfully responded to this request.",
       request,
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("Donate To Request Error:", error);
+
+    return res.status(500).json({
       success: false,
       message: "Failed to process donation.",
     });
@@ -315,16 +475,16 @@ exports.donateToRequest = async (req, res) => {
 // Update Donation Status
 exports.updateDonationStatus = async (req, res) => {
   try {
+    if (!isValidId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid donation request ID.",
+      });
+    }
+
     const { status } = req.body;
 
-    const allowedStatuses = [
-      "pending",
-      "inprogress",
-      "done",
-      "canceled",
-    ];
-
-    if (!allowedStatuses.includes(status)) {
+    if (!ALLOWED_STATUSES.includes(status)) {
       return res.status(400).json({
         success: false,
         message: "Invalid donation status.",
@@ -349,18 +509,10 @@ exports.updateDonationStatus = async (req, res) => {
     const isAssignedDonor =
       request.donor?.toString() === req.user._id.toString();
 
-    if (isVolunteer) {
-      request.status = status;
-    } else if (isAdmin) {
+    if (isVolunteer || isAdmin) {
       request.status = status;
     } else if (
-      isOwner &&
-      request.status === "inprogress" &&
-      ["done", "canceled"].includes(status)
-    ) {
-      request.status = status;
-    } else if (
-      isAssignedDonor &&
+      (isOwner || isAssignedDonor) &&
       request.status === "inprogress" &&
       ["done", "canceled"].includes(status)
     ) {
@@ -374,13 +526,15 @@ exports.updateDonationStatus = async (req, res) => {
 
     await request.save();
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Donation status updated successfully.",
       request,
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("Update Donation Status Error:", error);
+
+    return res.status(500).json({
       success: false,
       message: "Failed to update donation status.",
     });
