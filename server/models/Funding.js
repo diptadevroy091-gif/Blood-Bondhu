@@ -45,4 +45,8 @@ const fundingSchema = new mongoose.Schema(
   }
 );
 
+// Database indexes for faster funding queries
+fundingSchema.index({ createdAt: -1 });
+fundingSchema.index({ paymentStatus: 1 });
+
 module.exports = mongoose.model("Funding", fundingSchema);
