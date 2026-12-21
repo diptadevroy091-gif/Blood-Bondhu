@@ -9,7 +9,7 @@ import AuthModal from "../../components/AuthModal";
 import Footer from "../../components/Footer";
 import Toast from "../../components/Toast";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
 const bloodGroups = [
   "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-",
